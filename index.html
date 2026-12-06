@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>风管日报面积助手</title>
+  <style>
+    :root{--ink:#15231f;--muted:#66736d;--paper:#f4f1e8;--card:#fffdf7;--line:#d8d4c7;--green:#0f6b50;--lime:#d8f06a;--amber:#bc6a28;--red:#a33c33;--shadow:0 18px 55px rgba(29,42,36,.10)}
+    *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 Inter,"Segoe UI","Microsoft YaHei",sans-serif}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(15,107,80,.035) 1px,transparent 1px),linear-gradient(rgba(15,107,80,.035) 1px,transparent 1px);background-size:32px 32px}
+    header{padding:34px max(24px,calc((100vw - 1440px)/2));display:flex;align-items:end;justify-content:space-between;gap:24px}
+    .eyebrow{color:var(--green);font-weight:800;letter-spacing:.12em;text-transform:uppercase}.title{margin:4px 0 0;font-size:clamp(28px,4vw,54px);line-height:1;letter-spacing:-.04em}.title em{font-style:normal;color:var(--green)}
+    .status{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid var(--line);background:rgba(255,253,247,.7);padding:7px 11px;border-radius:99px;color:var(--muted)}
+    main{position:relative;max-width:1440px;margin:auto;padding:0 24px 48px;display:grid;grid-template-columns:minmax(330px,.82fr) minmax(500px,1.18fr);gap:18px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}.card-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.card-head h2{font-size:15px;margin:0}.card-body{padding:18px 20px}
+    textarea{width:100%;min-height:510px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:#fbfaf4;padding:16px;color:var(--ink);font:13px/1.6 "Cascadia Code",Consolas,monospace;outline:none}textarea:focus,input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(15,107,80,.12)}
+    .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}button{border:0;border-radius:10px;padding:11px 15px;font:700 13px inherit;cursor:pointer}button.primary{background:var(--green);color:white;flex:1}button.secondary{background:#e9e6db;color:var(--ink)}button.ghost{background:transparent;border:1px solid var(--line)}button:hover{filter:brightness(.97);transform:translateY(-1px)}
+    .settings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.field label{display:block;color:var(--muted);font-size:11px;margin:0 0 5px}.field input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:white}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}.stat{padding:15px;border:1px solid var(--line);border-radius:12px;background:#faf8f0}.stat span{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:25px;letter-spacing:-.04em}.stat small{color:var(--muted)}
+    .people-summary{font-size:12px;color:var(--muted);padding:0 2px 14px;overflow-wrap:anywhere}.audit{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.audit summary{cursor:pointer;font-weight:700}.audit td{font-size:12px}
+    .tabs{display:flex;gap:3px;background:#e9e6dc;padding:4px;border-radius:11px;margin-bottom:14px}.tab{flex:1;background:transparent;color:var(--muted);padding:8px}.tab.active{background:white;color:var(--ink);box-shadow:0 2px 9px rgba(0,0,0,.08)}
+    .panel{display:none}.panel.active{display:block}.report{white-space:pre-wrap;min-height:305px;padding:18px;border-radius:12px;background:#13231e;color:#ecf4ef;font:13px/1.7 "Cascadia Code",Consolas,monospace;overflow:auto}.report .empty{color:#9fb0a8}
+    table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;padding:8px;border-bottom:1px solid var(--line)}td{padding:9px 8px;border-bottom:1px solid #e9e6dc;vertical-align:top}.num{text-align:right;font-variant-numeric:tabular-nums}.tag{display:inline-block;padding:2px 7px;border-radius:20px;background:#e5eee8;color:var(--green);font-size:10px}.tag.estimate{background:#fae8d6;color:var(--amber)}.tag.ignore{background:#eee;color:#777}.scroll{max-height:405px;overflow:auto}
+    .note{margin-top:14px;padding:12px 14px;border-left:3px solid var(--lime);background:#f4f7df;color:var(--muted);font-size:12px}.issues{display:grid;gap:8px}.issue{padding:10px 12px;border:1px solid #edcdb0;background:#fff7ed;border-radius:9px;color:#80451b}
+    footer{max-width:1440px;margin:auto;padding:0 24px 30px;color:var(--muted);font-size:11px}
+    @media(max-width:900px){header{align-items:start;flex-direction:column}main{grid-template-columns:1fr}.settings,.stats{grid-template-columns:1fr 1fr}.card:first-child textarea{min-height:360px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div><div class="eyebrow">Local Quantity Surveyor · v1.7</div><h1 class="title">风管日报<em>面积助手</em></h1></div>
+    <div class="status"><span class="pill">● 本地离线</span><span class="pill">mm → m²</span><span class="pill">可追溯计算</span></div>
+  </header>
+  <main>
+    <section class="card">
+      <div class="card-head"><h2>01 · 粘贴工长原始报告</h2><div><button class="ghost" id="roundSampleBtn">圆口示例</button> <button class="ghost" id="riserSampleBtn">立管示例</button> <button class="ghost" id="sampleBtn">普通示例</button></div></div>
+      <div class="card-body">
+        <textarea id="source" placeholder="粘贴 WhatsApp / 文本日报…"></textarea>
+        <div class="settings">
+          <div class="field"><label>日报日期</label><input type="date" id="date"></div>
+          <div class="field"><label>保温估算系数（1 = 管表面积）</label><input type="number" id="insFactor" value="1.18" min="1" step="0.01"></div>
+          <div class="field"><label>接缝保温宽度 (mm)</label><input type="number" id="jointWidth" value="150" min="20" step="10"></div>
+          <div class="field"><label>接头缺失长度估算 (mm)</label><input type="number" id="collarLength" value="150" min="1" step="10"></div>
+          <div class="field"><label>工长人数（包含在总人数内）</label><input type="number" id="foremanCount" value="4" min="0" step="1"></div>
+          <div class="field"><label>直管 / 立管缺长默认 (mm)</label><input type="number" id="straightLength" value="1200" min="1" step="50"></div>
+          <div class="field"><label>变径缺长默认 (mm)</label><input type="number" id="transitionLength" value="300" min="1" step="50"></div>
+          <div class="field"><label>Offset 缺长默认 (mm)</label><input type="number" id="offsetLength" value="400" min="1" step="50"></div>
+          <div class="field"><label>VCD 保温缺长默认 (mm)</label><input type="number" id="vcdLength" value="200" min="1" step="50"></div>
+          <div class="field"><label>弯头缺长等效长度 (mm)</label><input type="number" id="elbowLength" value="300" min="1" step="50"></div>
+        </div>
+        <div class="actions"><button class="primary" id="analyzeBtn">识别并计算面积 →</button><button class="secondary" id="clearBtn">清空</button></div>
+        <div class="note"><b>只有明确报 Duct install / installed / installation 的条目或当前施工段，才计风管安装。</b>只有保温说明时只计保温，尺寸和长度本身不代表安装进度。安装标题不会跨报告、区域或 Core Wall 沿用；支持标题后紧接 S4 等位置名称。缺长估算只补尺寸，不改变施工类型。立管按区域 + Core Wall 分组；工人数 = 总人数 − 工长数。</div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>02 · 校核与日报</h2><button class="ghost" id="copyBtn">复制日报</button></div>
+      <div class="card-body">
+        <div class="stats"><div class="stat"><span>安装面积</span><strong id="ductTotal">0.00</strong> <small>m²</small></div><div class="stat"><span>保温面积</span><strong id="insTotal">0.00</strong> <small>m²</small></div><div class="stat"><span>识别构件</span><strong id="itemTotal">0</strong> <small>items</small></div><div class="stat"><span>汇总总人数</span><strong id="manpowerTotal">—</strong> <small>人</small></div></div>
+        <div class="people-summary" id="peopleSummary">人数按各份 Total manpower 汇总，包含工长。</div>
+        <div class="people-summary" id="estimateSummary">缺长构件将参考同类原报长度，并在明细显示估算来源。</div>
+        <div class="people-summary" id="workSummary">安装与保温按原文施工说明分开计量。</div>
+        <div class="tabs"><button class="tab active" data-tab="reportPanel">生成日报</button><button class="tab" data-tab="detailPanel">计算明细</button><button class="tab" data-tab="issuePanel">待确认</button></div>
+        <div class="panel active" id="reportPanel"><div class="report" id="report"><span class="empty">粘贴报告后点击“识别并计算面积”。</span></div></div>
+        <div class="panel" id="detailPanel"><div class="scroll"><table><thead><tr><th>区域</th><th>类型 / 原文</th><th>公式 / 估算依据</th><th class="num">数量</th><th class="num">安装 m²</th><th class="num">保温 m²</th></tr></thead><tbody id="details"></tbody></table></div><details class="audit" open><summary>人员汇总明细</summary><table><thead><tr><th>报告</th><th>原文</th><th class="num">计入人数</th></tr></thead><tbody id="manpowerDetails"></tbody></table></details></div>
+        <div class="panel" id="issuePanel"><div class="issues" id="issues"><div class="issue">暂无待确认项。</div></div></div>
+      </div>
+    </section>
+  </main>
+  <footer>所有结果均为工程量辅助估算。经验构件会单独标记，提交前请由现场工程师复核。</footer>
+  <script>
+  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  const sample=`Today progress report\nS2\nDuct install\n500×300L750=1pcs\n500×300×450×300 L300=1pcs\n450×300L780=1pcs\n450×300×350×300 L300=1pcs\n350×300L500=1pcs\n350×300×300×250 L300=1pcs\n300×250 L1200=3pcs\n300×250 L530=1pcs\n300×250×250×200 L300=1pcs\n150×250 L800=1pcs with Endcup\nShoe caller opening cutting and install 200×150 L150=2pcs\n150×150 =90°R150 =1pcs\nAll duct insulation\nVCD install\n200×150 =3pcs\n150×150 =1 pcs\nZone 4\nDuct install and insulation\n2700×1100×2200×1100 L1000=1pcs\nDuct joint insulation\n3500×1100 =6pcs`;
+  const riserSample=`To work report\n\nZ1 core Wall 2 Riser shaft\n\n1] 900×600 L-1200 straight Duct insulation & installed=7pcs\n\n2] 900×600 L-400 straight Duct insulation & installed=1pcs\n\n3] support installed -6pcs\n\nZone 3 L-3 to 4\n\n4]1400×600 L-1200 straight Duct installed-5pcs\n\n40mm-Insulation & Duct tap unloading by boomtrck and shifted Zone-3 L-00 to L3\n\nWork are House keeping All Duct covering by tarpoling Materials arngment`;
+  const roundSample=`To day work report\nZone 5\n\n200 dia square round sho connection... 5 pic\n200 dia V C D installed.. 5 pic.\n\nV c d insulation\n200×150... 3 pic\n150×150.. 3 pic\n\nDuct jaunt insulation\n200×150... 7 nos\n150×150... 5 nos\n300×250... 5 nos\n\nZone 5 S A D duct F A D internal inspection done.\n3 people work with Rapiq team\nAll work area housekeeping\nAll duct cover by tarpaulim.\nTotal man power 5 + 3 =8`;
+  function yesterday(){let d=new Date();d.setDate(d.getDate()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+  $('#date').value=yesterday();
+  const norm=s=>s.replace(/(\d)\s*[xX＊*]\s*(?=\d)/g,'$1×').replace(/[，,]/g,' ').replace(/[−–—]/g,'-').replace(/\bshoe?\s*(cooler|caller|colar|collar)\b/ig,'shoe collar').replace(/\b(?:jaunt|jaiunt|jount)\b/ig,'joint').replace(/\b(?:isntall|intsall|instal)(ed|ing|ation|ations)?\b/ig,(_,suffix)=>'install'+(suffix||'')).replace(/(\d)[ \t]*(?:pics?|nos?)\b/ig,'$1 pcs').replace(/\\(?=\r?\n|$)/g,'');
+  const qtyOf=s=>{let m=s.match(/(\d+)\s*(?:pcs?|pieces?|pics?|nos?)\b/i);return m?+m[1]:1};
+  const dimsOf=s=>{let m=s.match(/\d+(?:\.\d+)?\s*×\s*\d+(?:\.\d+)?(?:\s*×\s*\d+(?:\.\d+)?){0,2}/);return m?m[0].match(/\d+(?:\.\d+)?/g).map(Number):[]};
+  const lengthOf=s=>{let m=s.match(/(?:^|[^a-z])L\s*[-:=]?\s*(\d+(?:\.\d+)?)/i);return m?+m[1]:null};
+  const radiusOf=s=>{let m=s.match(/(?:^|[^a-z])R\s*[-:=]?\s*(\d+(?:\.\d+)?)/i);return m?+m[1]:null};
+  const angleOf=s=>{const m=s.match(/(\d+(?:\.\d+)?)\s*(?:[°º]|deg(?:ree)?s?\b|['’](?=\s*(?:elbow|bend)))/i)||s.match(/(?:^|[-=])\s*(15|30|45|60|90|120|135|180)\s*(?:elbow|bend)\b/i);return m?+m[1]:null};
+  const diameterOf=s=>{let m=s.match(/(?:\b(?:dia(?:meter)?|DN)\s*[-:=]?|[Øø⌀Φφ])\s*(\d+(?:\.\d+)?)/i);if(m)return +m[1];m=s.match(/(\d+(?:\.\d+)?)\s*(?:mm\s*)?(?:dia(?:meter)?\b|[Øø⌀Φφ])/i);return m?+m[1]:null};
+  const isShoeText=s=>/\bsho(?:e)?(?:\s+(?:collar|caller|colar|cooler))?\b/i.test(s);
+  const reportHeading=/^(?:to\s*day|today|to\s+work)\s+(?:(?:progress|work)\s+)?report\b[:\s-]*/i;
+  const zoneHeading=/^(?:zone[.\s-]*|Z\s*)(\d+)\b/i;
+  const coreWallHeading=/\bcore\s*wall\s*[-:#]?\s*(\d+)\b/i;
+  const otherWork=/\bsupports?\b|nut\s*bolt|house\s*keeping|shift(?:ing|ed)?\b|unload(?:ing|ed)?\b|cover(?:ing)?\s*(?:by)?\s*(?:plastic|tarpol|tarpaul)|inspection|rubber pad|channel|\bremov(?:e|ed|ing|al)\b|\bdismantl(?:e|ed|ing)\b|\bsleeve\b|\bSOR\b|\bmaterials?\b|\b(?:store|stroe|stock|delivery)\b/i;
+  const manpowerHeading=/^(?:(?:total\s*man\s*power)|(?:man\s*power(?:\s*total)?))\b/i;
+  const familyLabels={straight:'直管 / 立管',transition:'变径',offset:'Offset',shoe:'Shoe 接头',vcd:'VCD 阀体',joint:'接缝保温',elbow:'弯头等效长度'};
+  function formatArea(value){return (Math.round((value+Number.EPSILON*Math.max(1,Math.abs(value))*4)*100)/100).toFixed(2)}
+  function prepareSource(source){
+    return norm(source).replace(/([^\n])(?=(?:to\s*day|today|to\s+work)\s+(?:(?:progress|work)\s+)?report\b)/ig,'$1\n')
+      .replace(/([a-z])(Duct\s+install\b)/g,'$1\n$2')
+      .replace(/(\btotal[ \t]*man[ \t]*power[^\n]*?\d)(?=Duct\s+install\b)/ig,'$1\n')
+      .replace(/((?:pcs?|pieces?|pics?|nos?)\b)[ \t]*(?=\d+\s*×)/ig,'$1\n');
+  }
+  function parseManpower(source,foreman=4){
+    const entries=[],issues=[],text=norm(source);
+    const pattern=/\b(?:total[ \t]*man[ \t]*power|man[ \t]*power(?:[ \t]*total)?)[ \t]*[:=.-]?[ \t]*(\d+(?:[ \t]*[+=][ \t]*\d+)*)/ig;
+    const sum=part=>part.split('+').reduce((n,x)=>n+Number(x.trim()),0);
+    for(const match of text.matchAll(pattern)){
+      const parts=match[1].split('='),total=sum(parts[parts.length-1]),left=sum(parts[0]);
+      const entry={raw:match[0],expression:match[1],total,line:text.slice(0,match.index).split('\n').length};entries.push(entry);
+      if(parts.length>1&&left!==total)issues.push(`人数算式不一致：${match[0]}，暂按报出的最终总数 ${total} 人计入。`);
+    }
+    const declared=(text.match(/\b(?:total[ \t]*man[ \t]*power|man[ \t]*power(?:[ \t]*total)?)[ \t]*(?=[:=.\-\d]|$)/igm)||[]).length;
+    if(declared>entries.length)issues.push('部分人数汇总行后未识别到数字，请补充人数。');
+    const total=entries.length?entries.reduce((n,e)=>n+e.total,0):null;
+    const validForeman=Number.isInteger(foreman)&&foreman>=0;
+    if(!validForeman)issues.push('工长人数应为大于或等于 0 的整数。');
+    if(total!==null&&validForeman&&total<foreman)issues.push(`汇总总人数 ${total} 小于工长人数 ${foreman}，请核对工长设置或报告人数。`);
+    return {entries,total,foreman,labors:total!==null&&validForeman&&total>=foreman?total-foreman:null,issues};
+  }
+  function sizeKey(row){
+    if(row.dia)return 'D'+row.dia;
+    const ends=[];for(let i=0;i<row.dims.length;i+=2)ends.push(row.dims.slice(i,i+2).sort((a,b)=>a-b).join('×'));
+    return ends.sort().join(' → ');
+  }
+  function perimeterMm(row){return row.dia?Math.PI*row.dia:row.dims.length>=4?row.dims.slice(0,4).reduce((a,b)=>a+b,0):2*(row.dims[0]+row.dims[1])}
+  function sideDifference(a,b){
+    if(a.dia&&b.dia)return Math.abs(a.dia-b.dia)/Math.max(a.dia,b.dia);
+    if(a.dims.length!==b.dims.length)return Infinity;
+    const x=a.dims.slice().sort((m,n)=>m-n),y=b.dims.slice().sort((m,n)=>m-n);
+    return Math.max(...x.map((value,i)=>Math.abs(value-y[i])/Math.max(value,y[i])));
+  }
+  function inferLength(row,references,defaults){
+    if(row.explicitLength>0)return {length:row.explicitLength,source:'reported',lines:[],assumption:''};
+    const candidates=references.filter(e=>e.reportId===row.reportId&&e.group===row.group&&e.scopeWall===row.scopeWall&&e.family===row.family&&e.geometry===row.geometry&&e.explicitLength>0&&(row.family!=='elbow'||e.angleDeg===row.angleDeg));
+    const exact=candidates.filter(e=>sizeKey(e)===sizeKey(row));
+    const relative=e=>Math.abs(perimeterMm(e)-perimeterMm(row))/Math.max(perimeterMm(e),perimeterMm(row));
+    const score=e=>relative(e)+sideDifference(e,row)/2;
+    const similar=candidates.filter(e=>relative(e)<=0.25&&sideDifference(e,row)<=0.35).sort((a,b)=>score(a)-score(b));
+    const selected=exact.length?exact:similar.length?similar.filter(e=>Math.abs(score(e)-score(similar[0]))<1e-9):[];
+    if(selected.length){
+      const lengths=selected.map(e=>e.explicitLength).sort((a,b)=>a-b),middle=Math.floor(lengths.length/2),length=lengths.length%2?lengths[middle]:(lengths[middle-1]+lengths[middle])/2;
+      const lines=selected.map(e=>e.line);
+      return {length,source:exact.length?'same-spec':'similar-spec',lines,assumption:'缺少长度，参考同报告 / 同分组'+(exact.length?'同规格':'相近规格')+familyLabels[row.family]+'整理后第 '+lines.join('、')+' 行的原报长度'+(lengths.length>1?'中位数':'')+' '+length+'mm'};
+    }
+    const length=defaults[row.family];
+    return {length,source:'default',lines:[],assumption:(row.family==='joint'?'接缝带宽未报':'缺少长度')+'，无同类原报长度，按页面'+familyLabels[row.family]+'默认 '+length+'mm 估算'};
+  }
+  function nearbyRectForShoe(row,references){
+    const candidates=references.filter(e=>e.reportId===row.reportId&&e.group===row.group&&e.scopeWall===row.scopeWall&&e.dims.length>=2&&Math.max(...e.dims.slice(0,2))===row.dia);
+    candidates.sort((a,b)=>Math.abs(a.line-row.line)-Math.abs(b.line-row.line));
+    return candidates.length?candidates[0].dims.slice(0,2):null;
+  }
+  function inferElbowLength(row,references,defaults){
+    const sameFamily=inferLength(row,references,defaults);
+    if(['reported','same-spec'].includes(sameFamily.source))return sameFamily;
+    // 用户要求：带R但没有等效L的矩形弯头，可按同规格直管作日报经验估算。
+    if(row.radiusMm>0&&!row.dia){
+      const straight=references.filter(e=>e.reportId===row.reportId&&e.group===row.group&&e.scopeWall===row.scopeWall&&e.family==='straight'&&e.geometry===row.geometry&&e.explicitLength>0&&sizeKey(e)===sizeKey(row));
+      if(straight.length){
+        const lengths=straight.map(e=>e.explicitLength).sort((a,b)=>a-b),middle=Math.floor(lengths.length/2),length=lengths.length%2?lengths[middle]:(lengths[middle-1]+lengths[middle])/2;
+        const lines=straight.map(e=>e.line);
+        return {length,source:'same-spec-straight',lines,assumption:row.angleDeg+'°弯头，参考同规格直管整理后第 '+lines.join('、')+' 行原报长度'+(lengths.length>1?'中位数':'')+' '+length+'mm 作为经验等效长度；不另乘角度系数，不按最大边推算弧长'};
+      }
+    }
+    if(sameFamily.source==='similar-spec')return sameFamily;
+    return row.radiusMm>0?null:sameFamily;
+  }
+  function groupName(zone,system,shaft,coreWall){return system||(zone?zone+(shaft?(coreWall?` core wall ${coreWall} shaft`:' shaft'):''):'Unassigned')}
+  function parseReport(source,{factor=1.18,jointWidth=150,collarLength=150,foreman=4,straightLength=1200,transitionLength=300,offsetLength=400,vcdLength=200,elbowLength=300}={},references=null,collectOnly=false){
+    if(references===null)references=parseReport(source,{factor,jointWidth,collarLength,foreman,straightLength,transitionLength,offsetLength,vcdLength,elbowLength},[],true).referenceRows;
+    const defaults={straight:straightLength,transition:transitionLength,offset:offsetLength,vcd:vcdLength,shoe:collarLength,joint:jointWidth,elbow:elbowLength};
+    const text=prepareSource(source),lines=text.split(/\r?\n/),manpower=parseManpower(source,foreman);
+    let zone='',system='',shaft=false,coreWall='',scopeWall='',shaftZone='',mode='',installEvidence='',pendingWorkMode='',pendingWorkEvidence='',pendingLocation='',pendingShoe=false,reportId=0,items=[],issues=[],groups=new Map(),groupEntries=new Map(),referenceRows=[];
+    const getGroup=()=>groupName(zone,system,shaft,coreWall), remember=e=>{items.push(e);let g=e.group;if(!groupEntries.has(g))groupEntries.set(g,[]);groupEntries.get(g).push(e)};
+    const resetReport=()=>{zone='';system='';shaft=false;coreWall='';scopeWall='';shaftZone='';mode='';installEvidence='';pendingWorkMode='';pendingWorkEvidence='';pendingLocation='';pendingShoe=false;reportId++;groupEntries.clear()};
+    const enterLocation=kind=>{
+      const allowed=!pendingLocation||(pendingLocation==='zone'&&kind==='system');
+      mode=allowed?pendingWorkMode:'';installEvidence=allowed?pendingWorkEvidence:'';pendingShoe=false;
+      if(allowed&&pendingWorkMode)pendingLocation=kind;
+      else{pendingWorkMode='';pendingWorkEvidence='';pendingLocation=''}
+    };
+    lines.forEach((line,idx)=>{
+      const raw=line.trim();if(!raw)return;
+      let content=raw.replace(/^\d+\s*[\]).]\s*/,'');
+      if(reportHeading.test(content)){resetReport();content=content.replace(reportHeading,'').trim();if(!content)return}
+      if(manpowerHeading.test(content)){resetReport();return}
+      // Only heading-position zones change ownership; delivery destinations do not.
+      const locationOnly=!dimsOf(content).length&&!otherWork.test(content);
+      const wall=locationOnly?content.match(coreWallHeading):null;
+      const explicitShaft=locationOnly&&/\b(?:riser|shaft)\b/i.test(content);
+      let zm=content.match(zoneHeading);if(zm){
+        const nextZone='Z'+zm[1];
+        shaft=explicitShaft||Boolean(wall&&shaftZone===nextZone);
+        coreWall=shaft&&wall?String(Number(wall[1])):'';
+        scopeWall=wall?String(Number(wall[1])):'';
+        shaftZone=shaft?nextZone:'';
+        zone=nextZone;system='';enterLocation('zone');
+      }
+      let sm=content.match(/^S\s*(\d+)\b/i);if(sm){system='S'+sm[1];shaft=false;coreWall='';scopeWall='';shaftZone='';enterLocation('system')}
+      if(!zm&&!sm&&wall){scopeWall=String(Number(wall[1]));enterLocation('wall')}
+      if(!zm&&!sm&&(explicitShaft||(wall&&shaftZone===zone&&zone))){
+        shaft=true;shaftZone=zone;
+        if(wall){coreWall=String(Number(wall[1]))}
+        else if(explicitShaft){coreWall='';scopeWall='';enterLocation('shaft')}
+      }
+      const g=getGroup();
+      if(/^all\s+duct\s+insulation/i.test(content)){
+        const existing=(groupEntries.get(g)||[]).filter(e=>e.family!=='vcd'&&e.family!=='joint'&&e.surfaceArea>0&&e.scopeWall===scopeWall);
+        existing.forEach(e=>{e.ins=e.surfaceArea*factor;e.insFactor=factor;e.insEvidence=content});
+        mode='ins';installEvidence='';pendingShoe=false;
+        pendingWorkMode=existing.length?'':'ins';pendingWorkEvidence='';pendingLocation='';return;
+      }
+      if(otherWork.test(content)||/\bman\s*power\b/i.test(content)){mode='other';installEvidence='';pendingWorkMode='';pendingWorkEvidence='';pendingLocation='';pendingShoe=false;return}
+      let dims=dimsOf(content), L=lengthOf(content), R=radiusOf(content), q=qtyOf(content),dia=diameterOf(content),angle=angleOf(content);
+      const hasSize=dims.length>=2||dia>0,hasInstall=/\binstall(?:ed|ing|ation|ations)?\b/i.test(content),hasIns=/\binsulat(?:ion|ed|ing|e)\b/i.test(content),hasVcd=/\bv\s*c\s*d\b/i.test(content),hasDuct=/\bducts?\b/i.test(content),shoe=isShoeText(content);
+      const negInstall=/\bno\s+duct\s+install\w*|\b(?:not|never|without)\s+(?:yet\s+)?install\w*|\binstall\w*\s+(?:not\s+(?:done|completed)|pending)\b/i.test(content);
+      let workDirective=false;
+      if(/duct\s+joint\s+insulation/i.test(content)){mode='joint';installEvidence='';workDirective=true}
+      else if(hasVcd){mode=hasIns?(hasInstall?'vcd-both':'vcd-ins'):'vcd';installEvidence='';workDirective=true}
+      else if(hasDuct&&hasInstall){
+        mode=negInstall?(hasIns?'ins':''):(hasIns?'install-ins':'install');
+        installEvidence=negInstall?'':content;workDirective=true;
+      }
+      else if(negInstall){mode=hasIns?'ins':'';installEvidence='';workDirective=true}
+      else if(hasIns){
+        mode=hasInstall&&['install','install-ins'].includes(mode)&&!negInstall?'install-ins':'ins';
+        if(mode==='ins')installEvidence='';workDirective=true;
+      }
+      else if((shoe||R||angle!==null||/\belbow\b|\bbend\b|\bst\b|\bstraight\b|\boffset\b/i.test(content))&&hasSize&&['vcd','vcd-ins','vcd-both'].includes(mode)){mode='';installEvidence=''}
+      if(workDirective){pendingWorkMode=hasSize?'':mode;pendingWorkEvidence=hasSize?'':installEvidence;pendingLocation=''}
+      if(shoe&&!hasSize)pendingShoe=true;
+      if(!hasSize&&!workDirective&&!zm&&!sm&&!wall&&!explicitShaft){pendingWorkMode='';pendingWorkEvidence='';pendingLocation=''}
+      if(!hasSize||mode==='other')return;
+      pendingWorkMode='';pendingWorkEvidence='';pendingLocation='';
+      const isShoe=shoe||pendingShoe;pendingShoe=false;
+      const spec=dia?`Ø${dia}`:dims.slice(0,2).join('×');
+      const elbow=Boolean(R)||angle!==null||/\belbow\b|\bbend\b/i.test(content),endcap=/end\s*cup|endcap/i.test(content);
+      const capOnly=endcap&&!L&&!/\b(?:st|straight|duct|with)\b/i.test(content);
+      const family=mode==='joint'?'joint':['vcd','vcd-ins','vcd-both'].includes(mode)?'vcd':isShoe?'shoe':elbow?'elbow':dims.length>=4?'transition':/\boffset\b/i.test(content)?'offset':capOnly?'endcap':'straight';
+      const row={line:idx+1,group:g,scopeWall,reportId,family,geometry:dia?(isShoe&&/square.*round|rectangular.*round/i.test(content)?'square-round':'round'):'rect',dims, dia,diameter:dia,spec,qty:q,explicitLength:L,radiusMm:R,angleDeg:angle===null?90:angle,angleReported:angle!==null,installConfirmed:['install','install-ins'].includes(mode)&&Boolean(installEvidence),installEvidence:['install','install-ins'].includes(mode)?installEvidence:'',raw};
+      if((L!==null&&L<=0)||(R!==null&&R<=0)){if(!collectOnly)issues.push(`第 ${idx+1} 行已报长度或半径无效，请核对：${raw}`);return}
+      if(family==='elbow'&&angle!==null&&(angle<=0||angle>180)){if(!collectOnly)issues.push(`第 ${idx+1} 行弯头角度无效，请核对：${raw}`);return}
+      referenceRows.push(row);
+      if(collectOnly)return;
+      const lengthInfo=family==='elbow'?inferElbowLength(row,references,defaults):defaults[family]&&!(family==='vcd'&&mode==='vcd')?inferLength(row,references,defaults):null;
+      if(lengthInfo){L=lengthInfo.length;row.lengthMm=L;row.lengthSource=lengthInfo.source;row.referenceLines=lengthInfo.lines}
+      const inferred=Boolean(lengthInfo&&lengthInfo.source!=='reported');
+      if(['vcd','vcd-ins','vcd-both'].includes(mode)){
+        const insWork=mode!=='vcd',ins=insWork?perimeterMm(row)*L*q/1e6*factor:0;
+        remember({...row,kind:mode==='vcd-ins'?'VCD保温':'vcd',area:0,ins,insFactor:insWork?factor:null,estimate:insWork&&inferred,assumption:insWork?lengthInfo.assumption:'',formula:insWork?`阀体周长 × ${L}mm × ${q} ÷ 10⁶；安装仅计数量`:'安装数量统计'});return;
+      }
+      let area=0,formula='',kind='直管',estimate=inferred,assumption=lengthInfo?lengthInfo.assumption:'';
+      if(mode==='joint') {area=perimeterMm(row)*L*q/1e6;formula=`${dia?'圆周长':'周长'} × ${L}mm带宽 × ${q} ÷ 10⁶`;kind='接缝保温';remember({...row,kind,area:0,ins:area,formula,estimate,assumption});return}
+      if(isShoe){
+        const contextRect=nearbyRectForShoe(row,references),length=L;
+        if(dia&&/square.*round|rectangular.*round/i.test(content)){
+          const rect=dims.length>=2?dims.slice(0,2):contextRect||[dia,dia];
+          if(dims.length<2)assumption+=(assumption?'；':'')+`方口${contextRect?'参考同份报告相邻尺寸':'无对应尺寸，按直径等边方口'} ${rect.join('×')}mm`;
+          area=(2*(rect[0]+rect[1])+Math.PI*dia)/2*length*q/1e6;
+          formula=`[2×(${rect[0]}+${rect[1]}) + π×${dia}] ÷ 2 × ${length} × ${q} ÷ 10⁶`;
+          kind='方圆 Shoe 接头';
+        }else{
+          area=(dia?Math.PI*dia:2*(dims[0]+dims[1]))*length*q/1e6;
+          formula=dia?`π × ${dia} × ${length} × ${q} ÷ 10⁶`:`2 × (${dims[0]} + ${dims[1]}) × ${length} × ${q} ÷ 10⁶`;
+          kind='Shoe collar';
+        }
+        estimate=true;
+      }
+      else if(family==='elbow'){
+        kind=dia?'圆管弯头':'弯头';
+        if(inferred)assumption=(R>0?'原报 R'+R+'，未报等效 L；':'未报 L / R；')+assumption;
+        const perimeter=perimeterMm(row);
+        const perimeterFormula=dia?`π × ${dia}`:`2 × (${dims[0]} + ${dims[1]})`;
+        if(L>0){
+          area=perimeter*L*q/1e6;
+          formula=`[${perimeterFormula}] × ${L}mm等效长度 × ${q} ÷ 10⁶`;
+          if(row.lengthSource==='reported')assumption='采用本条原报 L '+L+'mm 作为弯头等效长度';
+        }else{
+          const depth=dia||Math.min(...dims.slice(0,2)),arc=row.angleDeg*Math.PI/180*(R+depth/2);
+          area=perimeter*arc*q/1e6;
+          row.lengthMm=arc;row.lengthSource='reported-radius';
+          formula=`[${perimeterFormula}] × [${row.angleDeg} × π ÷ 180 × (${R}+${depth}÷2)] × ${q} ÷ 10⁶`;
+          assumption='原文已报 R'+R+'；'+(row.angleReported?'采用原报 '+row.angleDeg+'°':'角度未报，默认 90°')+'；'+(dia?'按圆管直径计算中心弧长':'无同规格直管等效长度参照，弯曲方向未报，暂按短边 '+depth+'mm 作经验弯曲深度')+'；R 暂按内半径口径，非精确展开面积';
+          estimate=true;
+        }
+      }
+      else if(dia){
+        if(L){area=Math.PI*dia*L*q/1e6;formula=`π × ${dia} × ${L} × ${q} ÷ 10⁶`;kind='圆直管'}
+        else{issues.push(`第 ${idx+1} 行圆管缺少长度，未计面积：${raw}`);return}
+      }
+      else if(dims.length>=4&&L){area=(dims[0]+dims[1]+dims[2]+dims[3])*L/1e6*q;formula='两端周长平均 × L';kind='变径'}
+      else if(L){area=2*(dims[0]+dims[1])*L/1e6*q;formula=`2 × (${dims[0]/1000} + ${dims[1]/1000}) × ${L/1000} × ${q}`;kind=family==='offset'?'Offset':shaft?'立管':'直管'}
+      else if(/end\s*cup|endcap/i.test(raw)){area=dims[0]*dims[1]/1e6*q;formula='W × H';kind='端盖';estimate=true}
+      else {issues.push(`第 ${idx+1} 行缺少长度，未计面积：${raw}`);return}
+      if(kind!=='端盖'&&/end\s*cup|endcap/i.test(raw)){let face=dims[0]*dims[1]/1e6*q;area+=face;formula+=' + 端盖面积';estimate=true}
+      const surfaceArea=area,ins=mode==='install-ins'||mode==='ins'?surfaceArea*factor:0;
+      remember({...row,kind,surfaceArea,area:row.installConfirmed?surfaceArea:0,ins,insFactor:ins?factor:null,insEvidence:ins?content:'',formula,estimate,assumption});
+    });
+    if(collectOnly)return {referenceRows};
+    items.forEach(e=>{if(!groups.has(e.group))groups.set(e.group,{duct:0,ins:0,vcd:[]});let x=groups.get(e.group);x.duct+=e.area;x.ins+=e.ins;if(e.kind==='vcd')x.vcd.push(e)});
+    return {items,groups,issues:issues.concat(manpower.issues),manpower};
+  }
+  function analyze(){
+    const positive=(id,fallback)=>{const value=Number($('#'+id).value);return Number.isFinite(value)&&value>0?value:fallback};
+    const result=parseReport($('#source').value,{factor:positive('insFactor',1.18),jointWidth:positive('jointWidth',150),collarLength:positive('collarLength',150),foreman:$('#foremanCount').value===''?4:Number($('#foremanCount').value),straightLength:positive('straightLength',1200),transitionLength:positive('transitionLength',300),offsetLength:positive('offsetLength',400),vcdLength:positive('vcdLength',200),elbowLength:positive('elbowLength',300)});
+    render(result.items,result.groups,result.issues,result.manpower);
+  }
+  function render(items,groups,issues,manpower){
+    let duct=items.reduce((a,e)=>a+e.area,0),ins=items.reduce((a,e)=>a+e.ins,0);$('#ductTotal').textContent=formatArea(duct);$('#insTotal').textContent=formatArea(ins);$('#itemTotal').textContent=items.length;
+    $('#manpowerTotal').textContent=manpower.total===null?'—':manpower.total;
+    $('#peopleSummary').textContent=manpower.total===null?'原文未报 Total manpower，未填写人数。':`已汇总 ${manpower.entries.length} 份人数：${manpower.entries.map(e=>e.total).join(' + ')} = ${manpower.total} 人；${manpower.foreman} 工长 + ${manpower.labors===null?'待确认':manpower.labors} 工人。`;
+    const inferredItems=items.filter(e=>(e.area>0||e.ins>0)&&['same-spec','same-spec-straight','similar-spec','default'].includes(e.lengthSource)),defaultCount=inferredItems.filter(e=>e.lengthSource==='default').length;
+    $('#estimateSummary').textContent=inferredItems.length?`缺长估算 ${inferredItems.length} 条：参考原报长度 ${inferredItems.length-defaultCount} 条，使用分类默认值 ${defaultCount} 条；已计入面积合计，来源见计算明细。`:'本次无缺长估算项。';
+    const ductRows=items.filter(e=>e.family!=='vcd'),installedRows=ductRows.filter(e=>e.area>0).length,insOnlyRows=ductRows.filter(e=>e.area===0&&e.ins>0).length,unassignedRows=ductRows.filter(e=>e.area===0&&e.ins===0).length;
+    $('#workSummary').textContent=`安装已报 ${installedRows} 条；仅保温 ${insOnlyRows} 条；未报施工类型 ${unassignedRows} 条（未计量）。只有原文明确 Duct install 的条目或施工段计安装。`;
+    const workLabel=e=>e.family==='vcd'?(e.kind==='vcd'?'VCD数量':'仅保温'):e.area>0?(e.ins>0?'安装＋保温':'安装已报'):e.ins>0?'仅保温':'未报施工';
+    const workEvidence=e=>e.installConfirmed?e.installEvidence:e.ins>0?(e.insEvidence||'原文保温说明'):'未写 Duct install 或保温说明，未计面积';
+    $('#manpowerDetails').innerHTML=manpower.entries.length?manpower.entries.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(e.raw)}</td><td class="num">${e.total}</td></tr>`).join(''):'<tr><td colspan="3">原文未报人数。</td></tr>';
+    $('#details').innerHTML=items.length?items.map(e=>`<tr><td><b>${esc(e.group)}</b></td><td><span class="tag ${e.estimate?'estimate':''}">${esc(e.kind)}${e.estimate?' · 估算':''}</span> <span class="tag ${e.area===0&&e.ins===0?'ignore':''}" title="${esc(workEvidence(e))}">${workLabel(e)}</span><br>${esc(e.raw)}</td><td>${esc(e.formula)}${e.assumption?`<br><span style="color:var(--amber)">${esc(e.assumption)}</span>`:''}${e.insFactor?`<br>保温 = 管表面积 × ${e.insFactor}`:''}${e.installConfirmed?`<br>安装依据：${esc(e.installEvidence)}`:''}</td><td class="num">${e.qty}</td><td class="num">${formatArea(e.area)}</td><td class="num">${formatArea(e.ins)}</td></tr>`).join(''):'<tr><td colspan="6">未识别到构件。</td></tr>';
+    $('#issues').innerHTML=issues.length?issues.map(x=>`<div class="issue">${esc(x)}</div>`).join(''):'<div class="issue" style="border-color:#cfe0d5;background:#f1f8f3;color:#355d45">暂无待确认项。</div>';
+    let d=new Date($('#date').value+'T12:00:00'),date=isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'2-digit'}).replace(' ','-');let lines=[date];let n=1;
+    for(const [g,x] of groups){if(x.duct>0)lines.push(`${n++}.${g} duct ${formatArea(x.duct)} sq.m, insulation ${formatArea(x.ins)} sq.m`);else if(x.ins>0)lines.push(`${n++}.${g} insulation ${formatArea(x.ins)} sq.m`)}
+    lines.push(`totally duct installed ${formatArea(duct)} sq.m insulation completed ${formatArea(ins)} sq.m`);
+    for(const [g,x] of groups){if(x.vcd.length){let v=x.vcd.map(e=>`${e.spec||e.dims.join('×')} ${e.qty} pcs`).join('，');lines.push(`${n++}.${g} VCD installation ${v}`)}}
+    lines.push(manpower.total===null?'Manpower: not reported':`Manpower: ${manpower.foreman} foreman, ${manpower.labors===null?'to confirm':manpower.labors} labors ,`,'equipment: 4 no scissor lift 2 duct lift');$('#report').textContent=items.length||manpower.entries.length?lines.join('\n'):'尚未生成日报。';
+    try{localStorage.setItem('ductToolSource',$('#source').value);localStorage.setItem('ductToolSettings',JSON.stringify({factor:$('#insFactor').value,jw:$('#jointWidth').value,collarLength:$('#collarLength').value,foreman:$('#foremanCount').value,straightLength:$('#straightLength').value,transitionLength:$('#transitionLength').value,offsetLength:$('#offsetLength').value,vcdLength:$('#vcdLength').value,elbowLength:$('#elbowLength').value}));}catch(e){}
+  }
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  $('#analyzeBtn').onclick=analyze;$('#sampleBtn').onclick=()=>{$('#source').value=sample;analyze()};$('#clearBtn').onclick=()=>{$('#source').value='';localStorage.removeItem('ductToolSource');analyze()};
+  $('#riserSampleBtn').onclick=()=>{$('#source').value=riserSample;analyze()};
+  $('#roundSampleBtn').onclick=()=>{$('#source').value=roundSample;analyze()};
+  ['insFactor','jointWidth','collarLength','foremanCount','straightLength','transitionLength','offsetLength','vcdLength','elbowLength','date'].forEach(id=>$('#'+id).onchange=()=>{if($('#source').value.trim())analyze()});
+  $('#copyBtn').onclick=async()=>{await navigator.clipboard.writeText($('#report').textContent);let b=$('#copyBtn'),t=b.textContent;b.textContent='已复制 ✓';setTimeout(()=>b.textContent=t,1300)};
+  $$('.tab').forEach(b=>b.onclick=()=>{$$('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('#'+b.dataset.tab).classList.add('active')});
+  try{let s=JSON.parse(localStorage.getItem('ductToolSettings')||'{}');if(s.factor)$('#insFactor').value=s.factor;if(s.jw)$('#jointWidth').value=s.jw;if(s.collarLength)$('#collarLength').value=s.collarLength;if(s.foreman!==undefined&&s.foreman!=='')$('#foremanCount').value=s.foreman;['straightLength','transitionLength','offsetLength','vcdLength','elbowLength'].forEach(id=>{if(s[id])$('#'+id).value=s[id]});$('#source').value=localStorage.getItem('ductToolSource')||'';if($('#source').value)analyze()}catch(e){}
+  </script>
+</body>
+</html>
