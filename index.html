@@ -678,6 +678,42 @@
     table.dpr-excel .dpr-data { background-color: #ffffff; font-variant-numeric: tabular-nums; }
     table.dpr-excel .dpr-subhead td { background-color: #E2EFDA; font-weight: 700; font-size: 13.5px; padding: 4px 8px; }
 
+    button.lock-btn {
+      background: #fff;
+      color: var(--ink-2);
+      border: 1px solid var(--border-strong);
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    button.lock-btn:hover { background: var(--surface); }
+    button.lock-btn.unlocked {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: #f59e0b;
+    }
+    .dpr-cell-input {
+      width: 74px;
+      padding: 2px 5px;
+      text-align: center;
+      font: 700 13.5px "Times New Roman", serif;
+      border: 1.5px solid #f59e0b;
+      border-radius: 4px;
+      background: #fffbeb;
+      color: #92400e;
+      outline: none;
+    }
+    .dpr-cell-input:focus { border-color: #b45309; background: #fff; }
+    .dpr-ov-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #d97706;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
     .pct-cell { position: relative; padding: 0 !important; background-color: #ffffff; overflow: hidden; min-width: 86px; }
     .pct-bar {
       position: absolute;
@@ -1281,6 +1317,7 @@
       <div class="header-right">
         <button class="outline-feishu" id="openFeishuCfgBtn">飞书自动化 &amp; AI设置</button>
         <button class="outline-primary" id="openBaselineBtn">期初基数</button>
+        <button class="ghost" id="quickBackupBtn" title="导出全库 JSON 备份（升级/换电脑零丢失）">备份数据</button>
         <span class="pill clickable" id="archiveCountPill" title="查看历史归档">已归档 0 天</span>
         <button class="success" id="saveAllDayBtn">保存本日全部</button>
       </div>
@@ -1531,6 +1568,8 @@
                 <input type="checkbox" id="showInsRows">
                 <span>附保温行</span>
               </label>
+              <button class="lock-btn" id="dprLockBtn" title="默认锁定防误改；解锁后可直接修改日报中的完成量、工长、工人数量">🔒 已锁定</button>
+              <button class="ghost" id="dprResetOvBtn" style="display:none;color:var(--amber);border-color:var(--amber-border)">恢复自动计算</button>
             </div>
             <div class="export-bar">
               <button class="feishu-btn" id="openPushModalBtn">推送到飞书群/人员</button>
@@ -2920,7 +2959,7 @@ export default {
         if (!image_base64) return jsonRes({ ok: false, error: '缺少报表图片数据' }, 400);
 
         // Base64 -> 二进制 Blob 并上传到飞书拿 image_key
-        const b64 = image_base64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+        const b64 = image_base64.includes(',') ? image_base64.split(',')[1] : image_base64;
         const binStr = atob(b64);
         const bytes = new Uint8Array(binStr.length);
         for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
@@ -3083,6 +3122,7 @@ export default {
     let activePeriod = 'daily'; // daily | weekly | monthly | quarterly | annual
     let splitGranularityMap = { weekly: 'day', monthly: 'week', quarterly: 'month', annual: 'quarter' };
     let pushPreviewMode = 'image'; // card | image
+    let dprEditUnlocked = false;   // false = locked (safe default), true = direct DPR inline adjust
     let aiSummaryLang = 'zh';   // zh | en
     let activeDrawer = 'duct';
     let activeDetailDisc = 'duct';
@@ -3095,6 +3135,7 @@ export default {
 
     let workState = {
       note: '',
+      manualOverrides: { duct: null, chw: null, plumbing: null },
       duct: {
         sourceText: '', plannedQty: 50.4, foreman: 4, manualLabor: 18, rowOverrides: {},
         parsed: { items: [], issues: [], manpower: { entries: [], total: null, foreman: 4, labors: null, issues: [] } }
@@ -3307,13 +3348,17 @@ export default {
         const foreman = hasAutoMp ? mp.foreman : (Number(workState.duct.foreman) || 0);
         const labor = hasAutoMp ? (mp.labors ?? 0) : (Number(workState.duct.manualLabor) || 0);
         const hasAnyData = workState.duct.sourceText.trim().length > 0 || items.length > 0;
+        const ov = workState.manualOverrides?.duct;
+        const hasOv = Boolean(ov && (ov.completedQty !== undefined || ov.foreman !== undefined || ov.labor !== undefined));
+        const active = hasAnyData || savedStatus.duct || hasOv;
+        const finalComp = ov?.completedQty !== undefined ? Number(ov.completedQty) : completedQty;
+        const finalF = ov?.foreman !== undefined ? Number(ov.foreman) : (active ? foreman : 0);
+        const finalL = ov?.labor !== undefined ? Number(ov.labor) : (active ? labor : 0);
         return {
-          completedQty, insulationQty, itemCount: items.length, auxCount: items.filter(e => e.kind === 'vcd').reduce((s, e) => s + e.qty, 0),
+          completedQty: finalComp, insulationQty, itemCount: items.length, auxCount: items.filter(e => e.kind === 'vcd').reduce((s, e) => s + e.qty, 0),
           plannedQty: Number(workState.duct.plannedQty) || 0,
-          foreman: hasAnyData || savedStatus.duct ? foreman : 0,
-          labor: hasAnyData || savedStatus.duct ? labor : 0,
-          mpTotal: (hasAnyData || savedStatus.duct) ? (foreman + labor) : 0,
-          hasAutoMp, hasData: hasAnyData || savedStatus.duct
+          foreman: finalF, labor: finalL, mpTotal: finalF + finalL,
+          hasAutoMp, hasData: active, hasOverride: hasOv
         };
       }
       const st = workState[discKey];
@@ -3322,14 +3367,18 @@ export default {
       const insulationQty = Number(formatArea(items.reduce((s, e) => s + (Number(e.insM) || 0), 0)));
       const auxCount = items.filter(e => Number(e.auxQty) > 0).length;
       const hasAnyData = st.sourceText.trim().length > 0 || items.length > 0;
-      const foreman = hasAnyData || savedStatus[discKey] ? (Number(st.foreman) || 0) : 0;
-      const labor = hasAnyData || savedStatus[discKey] ? (Number(st.labor) || 0) : 0;
+      const ov = workState.manualOverrides?.[discKey];
+      const hasOv = Boolean(ov && (ov.completedQty !== undefined || ov.foreman !== undefined || ov.labor !== undefined));
+      const active = hasAnyData || savedStatus[discKey] || hasOv;
+      const finalComp = ov?.completedQty !== undefined ? Number(ov.completedQty) : completedQty;
+      const finalF = ov?.foreman !== undefined ? Number(ov.foreman) : (active ? (Number(st.foreman) || 0) : 0);
+      const finalL = ov?.labor !== undefined ? Number(ov.labor) : (active ? (Number(st.labor) || 0) : 0);
       return {
-        completedQty, insulationQty, itemCount: items.length, auxCount,
+        completedQty: finalComp, insulationQty, itemCount: items.length, auxCount,
         plannedQty: Number(st.plannedQty) || 0,
-        foreman, labor, mpTotal: foreman + labor,
+        foreman: finalF, labor: finalL, mpTotal: finalF + finalL,
         hasAutoMp: st.manpowerAutoTotal !== null,
-        hasData: hasAnyData || savedStatus[discKey]
+        hasData: active, hasOverride: hasOv
       };
     }
 
@@ -4152,9 +4201,12 @@ export default {
       const nowIso = new Date().toISOString();
       if (discKey === 'duct') {
         const items = getEffectiveDuctItems();
-        const isEmpty = !workState.duct.sourceText.trim() && !items.length;
+        const ov = workState.manualOverrides?.duct;
+        const hasOv = Boolean(ov && Object.keys(ov).length);
+        const isEmpty = !workState.duct.sourceText.trim() && !items.length && !hasOv;
         return {
           status: isEmpty ? 'empty' : 'saved',
+          manualOverride: hasOv ? JSON.parse(JSON.stringify(ov)) : null,
           savedAt: nowIso,
           sourceText: workState.duct.sourceText,
           settings: getDuctSettings(),
@@ -4170,9 +4222,12 @@ export default {
         };
       }
       const st = workState[discKey];
-      const isEmpty = !st.sourceText.trim() && !(st.items || []).length;
+      const ov = workState.manualOverrides?.[discKey];
+      const hasOv = Boolean(ov && Object.keys(ov).length);
+      const isEmpty = !st.sourceText.trim() && !(st.items || []).length && !hasOv;
       return {
         status: isEmpty ? 'empty' : 'saved',
+        manualOverride: hasOv ? JSON.parse(JSON.stringify(ov)) : null,
         savedAt: nowIso,
         sourceText: st.sourceText,
         plannedQty: sum.plannedQty,
@@ -4237,6 +4292,11 @@ export default {
 
       const rec = ledgerDays.find(d => d.date === currentDate);
       workState.note = rec?.note || '';
+      workState.manualOverrides = {
+        duct: rec?.disciplines?.duct?.manualOverride ? JSON.parse(JSON.stringify(rec.disciplines.duct.manualOverride)) : null,
+        chw: rec?.disciplines?.chw?.manualOverride ? JSON.parse(JSON.stringify(rec.disciplines.chw.manualOverride)) : null,
+        plumbing: rec?.disciplines?.plumbing?.manualOverride ? JSON.parse(JSON.stringify(rec.disciplines.plumbing.manualOverride)) : null
+      };
 
       const dSlot = rec?.disciplines?.duct;
       if (dSlot && dSlot.status === 'saved') {
@@ -4402,12 +4462,17 @@ export default {
                 ? fTd('dpr-data', sData, r.pct.toFixed(2) + '%', `=IF(C${rowNum}>0,F${rowNum}/C${rowNum},0)`, '0.00%')
                 : renderPctCellHtml(r.pct, inline))
             : td('dpr-data', sData, '—');
+          const canEditDaily = !inline && !snapshotDay && dprEditUnlocked && Boolean(r.key);
+          const hasCompOv = Boolean(!inline && !snapshotDay && r.key && workState.manualOverrides?.[r.key]?.completedQty !== undefined);
+          const compDisplay = canEditDaily
+            ? `<input type="number" step="any" min="0" class="dpr-cell-input dpr-ov-input" data-disc="${r.key}" data-field="completedQty" value="${formatCleanNum(r.completed)}">`
+            : `${formatCleanNum(r.completed)}${hasCompOv ? '<span class="dpr-ov-dot" title="已手动微调"></span>' : ''}`;
           html += `<tr>
             ${idx === 0 ? td('dpr-left', sHdr, 'All', `rowspan="${rows.length}"`) : ''}
             ${td('dpr-data', sData, `${esc(r.label)} (${r.unit})`)}
             ${td('dpr-data', sData, r.totalQty !== null ? formatCleanNum(r.totalQty) : '—')}
             ${td('dpr-data', sData, r.plannedQty !== null ? formatCleanNum(r.plannedQty) : '—')}
-            ${td('dpr-data', sData, formatCleanNum(r.completed))}
+            ${td('dpr-data', sData, compDisplay)}
             ${td('dpr-data', sData, r.cumQty !== null ? formatCleanNum(r.cumQty) : '—')}
             ${pctCell}
           </tr>`;
@@ -4561,10 +4626,19 @@ export default {
         ledger.systems.forEach(r => {
           rowNum++;
           const sRow = sysRowMap[r.key];
+          const canEditMp = !inline && !snapshotDay && dprEditUnlocked;
+          const hasFOv = Boolean(!inline && !snapshotDay && workState.manualOverrides?.[r.key]?.foreman !== undefined);
+          const hasLOv = Boolean(!inline && !snapshotDay && workState.manualOverrides?.[r.key]?.labor !== undefined);
+          const fDisp = canEditMp
+            ? `<input type="number" step="1" min="0" class="dpr-cell-input dpr-ov-input" data-disc="${r.key}" data-field="foreman" value="${r.foreman}">`
+            : `${r.foreman}${hasFOv ? '<span class="dpr-ov-dot" title="已手动微调"></span>' : ''}`;
+          const lDisp = canEditMp
+            ? `<input type="number" step="1" min="0" class="dpr-cell-input dpr-ov-input" data-disc="${r.key}" data-field="labor" value="${r.labor}">`
+            : `${r.labor}${hasLOv ? '<span class="dpr-ov-dot" title="已手动微调"></span>' : ''}`;
           html += `<tr>
             ${td('dpr-data', sData, esc(r.mpLabel))}
-            ${td('dpr-data', sData, r.foreman)}
-            ${td('dpr-data', sData, r.labor)}
+            ${td('dpr-data', sData, fDisp)}
+            ${td('dpr-data', sData, lDisp)}
             ${fTd('dpr-data', sData, r.mpTotal, `=C${rowNum}+D${rowNum}`, '0')}
             ${fTd('dpr-data', sData, r.prod.toFixed(1), `=IF(E${rowNum}>0,E${sRow}/E${rowNum},0)`, '0.0', 'colspan="2"')}
           </tr>`;
@@ -4758,6 +4832,15 @@ export default {
       $('#kpiTotalMpSub').textContent = activePeriod === 'daily'
         ? `工长 ${formatCleanNum(totFore)} + 工人 ${formatCleanNum(totLab)}`
         : `工长 ${totFore} 工日 + 工人 ${totLab} 工日（分专业见下表）`;
+
+      // Update Lock button visibility & state (only editable in Daily view)
+      const lockBtn = $('#dprLockBtn');
+      const resetOvBtn = $('#dprResetOvBtn');
+      const anyDayOv = ['duct', 'chw', 'plumbing'].some(k => workState.manualOverrides?.[k] && Object.keys(workState.manualOverrides[k]).length > 0);
+      lockBtn.style.display = activePeriod === 'daily' ? 'inline-flex' : 'none';
+      lockBtn.classList.toggle('unlocked', dprEditUnlocked);
+      lockBtn.textContent = dprEditUnlocked ? '🔓 微调已解锁 (点击锁定)' : '🔒 已锁定 (点此微调)';
+      resetOvBtn.style.display = activePeriod === 'daily' && anyDayOv ? 'inline-flex' : 'none';
 
       // TAB 1: Multi-Period DPR + AI Analytics + Ledger Trace
       $('#dprPreviewTable').innerHTML = buildDprTableHtml(false);
@@ -5849,11 +5932,45 @@ export default {
       showToast(`已导出 ${rows.length} 行分专业历史明细 CSV`);
     };
 
-    $('#backupJsonBtn').onclick = () => {
-      const payload = { version: '4.0', exportedAt: new Date().toISOString(), baseline, feishuCfg: { routes: feishuCfg.routes }, days: ledgerDays };
-      downloadBlob(JSON.stringify(payload, null, 2), `MEP_Ledger_Backup_v40_${dateOffset(0)}.json`, 'application/json');
-      showToast(`已备份全库 (${ledgerDays.length} 天主档 + 期初基数 + 飞书路由)`);
+    const runFullJsonBackup = () => {
+      const payload = {
+        schemaVersion: 4,
+        version: '4.2',
+        exportedAt: new Date().toISOString(),
+        baseline,
+        feishuCfg: { workerUrl: feishuCfg.workerUrl || '', routes: feishuCfg.routes },
+        days: ledgerDays
+      };
+      downloadBlob(JSON.stringify(payload, null, 2), `MEP_Ledger_Backup_v42_${dateOffset(0)}.json`, 'application/json');
+      showToast(`已导出全库备份 (${ledgerDays.length} 天主档 + 期初基数 + 飞书路由，升级/换电脑可无损恢复)`);
     };
+    $('#backupJsonBtn').onclick = runFullJsonBackup;
+    $('#quickBackupBtn').onclick = runFullJsonBackup;
+
+    // DPR Lock & Direct Inline Manual Override Handlers
+    $('#dprLockBtn').onclick = () => {
+      dprEditUnlocked = !dprEditUnlocked;
+      renderAll();
+      showToast(dprEditUnlocked ? '已解锁日报微调：可直接修改完成量、工长与工人数量' : '已重新锁定日报数据');
+    };
+    $('#dprResetOvBtn').onclick = () => {
+      workState.manualOverrides = { duct: null, chw: null, plumbing: null };
+      dirtyFlags.duct = true; dirtyFlags.chw = true; dirtyFlags.plumbing = true;
+      renderAll();
+      showToast('已清除本日手动微调，恢复按原始解析自动计算');
+    };
+    $('#dprPreviewTable').addEventListener('change', e => {
+      if (!e.target.classList.contains('dpr-ov-input')) return;
+      const disc = e.target.dataset.disc;
+      const field = e.target.dataset.field;
+      const val = Number(e.target.value);
+      if (!Number.isFinite(val) || val < 0) return;
+      if (!workState.manualOverrides[disc]) workState.manualOverrides[disc] = {};
+      workState.manualOverrides[disc][field] = val;
+      dirtyFlags[disc] = true;
+      renderAll();
+      showToast('已微调并重算累计与工效（别忘了点右上角保存本日全部）');
+    });
 
     $('#restoreJsonBtn').onclick = () => $('#restoreFileInput').click();
     $('#restoreFileInput').onchange = e => {
@@ -5872,7 +5989,21 @@ export default {
           }
           let count = 0;
           if (Array.isArray(data.days)) {
-            for (const day of data.days) { if (day.date) { await LedgerDB.put(day); count++; } }
+            const existingMap = new Map(ledgerDays.map(d => [d.date, d]));
+            for (const day of data.days) {
+              if (!day.date) continue;
+              const prev = existingMap.get(day.date);
+              // Non-destructive merge: preserves any newly added future disciplines while restoring imported ones
+              const merged = prev
+                ? { ...prev, ...day, disciplines: { ...(prev.disciplines || {}), ...(day.disciplines || {}) } }
+                : day;
+              await LedgerDB.put(merged);
+              count++;
+            }
+          }
+          if (data.feishuCfg?.workerUrl) {
+            feishuCfg.workerUrl = data.feishuCfg.workerUrl;
+            try { localStorage.setItem('mepV40_feishuCfg', JSON.stringify(feishuCfg)); } catch {}
           } else if (Array.isArray(data.archives)) {
             for (const a of data.archives) {
               if (!a.date) continue;
