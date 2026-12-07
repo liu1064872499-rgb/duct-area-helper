@@ -1029,9 +1029,31 @@
     }
     .route-grid {
       display: grid;
-      grid-template-columns: 1.1fr 0.8fr 1.6fr auto;
+      grid-template-columns: 1.1fr 0.95fr 1.5fr auto;
       gap: 7px;
       align-items: end;
+    }
+    .worker-bar {
+      background: var(--feishu-bg);
+      border: 1px solid var(--feishu-border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .worker-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 0.9fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    .chat-picker-list {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    @media (max-width: 900px) {
+      .worker-grid { grid-template-columns: 1fr; }
     }
     .guide-step {
       padding: 8px 10px;
@@ -1824,12 +1846,30 @@
         <button class="tab" data-fcfg="logs">推送记录</button>
       </div>
 
-      <!-- Subpane 1: Feishu Webhook Routes -->
+      <!-- Subpane 1: Feishu Direct Image Push (Worker) & Webhook Routes -->
       <div id="fcfg-routes">
-        <p>在飞书多维表格「自动化流程」中创建 <b>当收到 Webhook 请求时</b> 触发器，将生成的 Webhook URL 粘贴到下方路由即可实现：<b>① 自动写入多维表格云端存底 + ② 推送消息到任意飞书群或指定人员</b>。</p>
+        <div class="worker-bar">
+          <div style="font-size:12.5px;font-weight:650;color:var(--feishu);margin-bottom:6px">原版高清图卡片直推引擎（Cloudflare Worker + 飞书自建应用，推荐）</div>
+          <div class="worker-grid">
+            <div class="field">
+              <label for="workerUrlInput">Cloudflare Worker 地址（填一次，所有群/人共用）</label>
+              <input type="text" id="workerUrlInput" placeholder="https://mep-feishu-relay.你的名字.workers.dev">
+            </div>
+            <div class="field">
+              <label for="workerTokenInput">安全口令 RELAY_TOKEN（选填）</label>
+              <input type="password" id="workerTokenInput" placeholder="与 Worker 环境变量一致">
+            </div>
+            <div>
+              <button class="outline-feishu" id="fetchFeishuChatsBtn">读取机器人所在群</button>
+            </div>
+          </div>
+          <div class="chat-picker-list" id="chatPickerList"></div>
+        </div>
+
+        <p style="margin-bottom:8px">下方可配置多个发送目标：选 <b>「原版高清图直推（飞书群）」</b> 时填群 ID（如 <code>oc_xxx</code>，点上方按钮可自动获取）；选 <b>「原版高清图直推（个人邮箱）」</b> 时直接填同事飞书邮箱；也兼容旧版多维表格 Webhook。</p>
         <div id="routeListContainer"></div>
         <div style="margin-top:8px">
-          <button class="outline-primary" id="addRouteBtn">+ 新增推送路由</button>
+          <button class="outline-primary" id="addRouteBtn">+ 新增推送目标</button>
         </div>
       </div>
 
@@ -1856,13 +1896,26 @@
         </div>
       </div>
 
-      <!-- Subpane 3: Step-by-Step Feishu Bitable Automation Setup Guide -->
+      <!-- Subpane 3: Step-by-Step Feishu App + Cloudflare Worker Setup Guide -->
       <div id="fcfg-guide" style="display:none">
-        <div class="guide-step"><b>第 1 步 · 新建飞书多维表格（MEP 进度报表台账）</b><br>建一张数据表，包含字段：<code>报表周期</code>（单选：日报/周报/月报/季度报/年报）、<code>报表标题</code>、<code>统计区间</code>、<code>风管计划</code>、<code>风管完成</code>、<code>风管累计</code>、<code>风管完成率</code>、<code>冷冻水完成</code>、<code>冷冻水完成率</code>、<code>给排水完成</code>、<code>给排水完成率</code>、<code>总人力</code>、<code>AI分析摘要</code>、<code>发送目标</code>。</div>
-        <div class="guide-step"><b>第 2 步 · 配置飞书「自动化流程」Webhook</b><br>在多维表格右上角点击 <b>自动化 → 新建自动化流程</b>：<br>① <b>触发条件</b>：选择「当收到 Webhook 请求时」，复制生成的 <code>https://www.feishu.cn/flow/api/trigger-webhook/...</code> 链接填到本页面「推送路由」中。<br>② <b>执行动作 1</b>：选择「新增记录」，把 Webhook 传来的字段一一映射到多维表格。<br>③ <b>执行动作 2</b>：选择「发送飞书消息」——接收人可以选<b>任意飞书群聊</b>，也可以选<b>指定人员</b>（如项目经理、机电经理），推荐动作选「发送飞书卡片」，直接传入数据包里的 <code>{{feishu_card}}</code>（飞书原生表格卡片，自动带排版表格与 AI 结论）；也可同时用 <code>{{title}}</code> + <code>{{ai_summary_zh}}</code> 推送。</div>
-        <div class="guide-step"><b>第 3 步 · 标准推送 JSON 字段示例（点击下方一键复制用于飞书测试解析）</b>
-          <pre class="code-pre" id="samplePayloadPre"></pre>
-          <div style="margin-top:6px"><button class="ghost" id="copySamplePayloadBtn">复制标准 JSON 结构</button></div>
+        <div class="guide-step"><b>第 1 步 · 飞书开放平台建企业自建应用（2 分钟）</b><br>
+          1) 打开 <b>飞书开放平台 (open.feishu.cn)</b> → 创建「企业自建应用」（如 <code>MEP进度播报机器人</code>）→ 在「添加应用能力」里启用 <b>机器人</b>。<br>
+          2) 在「权限管理」中开通 3 个权限：<code>im:resource</code>（上传图片）、<code>im:message:send_as_bot</code>（以应用身份发消息）、<code>im:chat:readonly</code>（读取机器人所在群列表）。<br>
+          3) 在「版本管理与发布」创建版本并发布（企业内部自建应用一般秒过或管理员点一下审批）；在「凭证与基础信息」复制 <b>App ID</b> 和 <b>App Secret</b>。<br>
+          4) 打开你的飞书群（如 <code>CRCCI-吉达项目部</code>）→ 群设置 → 群机器人 → 添加机器人 → 把刚建的机器人拉进群。
+        </div>
+        <div class="guide-step"><b>第 2 步 · 部署免费 Cloudflare Worker 中转（2 分钟，永久免费）</b><br>
+          1) 登录 <b>dash.cloudflare.com</b> → 左侧 <b>Workers &amp; Pages → Create → Create Worker</b> → 点「Deploy」后点「Edit code」，把下面完整代码全选覆盖粘贴进去并点「Deploy」。<br>
+          2) 点 Worker 的 <b>Settings → Variables and Secrets</b>，添加环境变量：<code>FEISHU_APP_ID</code>（填你的 App ID）、<code>FEISHU_APP_SECRET</code>（填你的 App Secret），可选加 <code>RELAY_TOKEN</code>（自定义安全口令）。<br>
+          3) 复制 Worker 的 <code>https://xxx.workers.dev</code> 地址填回本页「推送路由」顶部，点 <b>「读取机器人所在群」</b> 即可一键选中你的群！
+        </div>
+        <div class="guide-step"><b>第 3 步 · 完整 Cloudflare Worker 中转代码（原版高清图 + AI 摘要直发飞书群/个人）</b>
+          <pre class="code-pre" id="workerCodePre"></pre>
+          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+            <button class="feishu-btn" id="copyWorkerCodeBtn">一键复制 Worker 代码</button>
+            <button class="ghost" id="copySamplePayloadBtn">复制多维表格 JSON 示例</button>
+          </div>
+          <pre id="samplePayloadPre" style="display:none"></pre>
         </div>
       </div>
 
@@ -1918,8 +1971,8 @@
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
         <label style="font-size:11.5px;font-weight:600;color:var(--muted);margin:0">飞书群/个人推送效果预览（原生表格卡片 / 高清表格图）</label>
         <div class="filter-pills" id="pushPreviewTabs">
-          <button class="filter-pill active" data-pmode="card">飞书原生表格卡片</button>
-          <button class="filter-pill" data-pmode="image">高清表格图片 (PNG)</button>
+          <button class="filter-pill active" data-pmode="image">原版高清表格图 (推荐)</button>
+          <button class="filter-pill" data-pmode="card">飞书原生表格卡片</button>
         </div>
       </div>
 
@@ -2805,11 +2858,142 @@ Total Insulation - 25 Mtr`;
       chw:      { totalQty: 83824,  baselineCum: 3703.04,  defaultPlanned: 22,    unit: 'm' }
     };
 
+    const CLOUDFLARE_WORKER_SOURCE = `// MEP AI 工程进度报表 -> 飞书原版高清图卡片直推中转 (Cloudflare Worker)
+// 环境变量配置 (Settings -> Variables and Secrets):
+//   FEISHU_APP_ID      : 飞书自建应用 App ID (cli_xxx)
+//   FEISHU_APP_SECRET  : 飞书自建应用 App Secret
+//   RELAY_TOKEN        : (可选) 自定义安全口令，与网页设置一致
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Relay-Token'
+};
+
+function jsonRes(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { 'Content-Type': 'application/json;charset=utf-8', ...CORS }
+  });
+}
+
+async function getTenantToken(env) {
+  const res = await fetch('https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ app_id: env.FEISHU_APP_ID, app_secret: env.FEISHU_APP_SECRET })
+  });
+  const data = await res.json();
+  if (data.code !== 0) throw new Error('获取飞书Token失败: ' + (data.msg || data.code));
+  return data.tenant_access_token;
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+
+    // 可选口令校验
+    if (env.RELAY_TOKEN && request.headers.get('X-Relay-Token') !== env.RELAY_TOKEN) {
+      return jsonRes({ ok: false, error: '安全口令 RELAY_TOKEN 不匹配' }, 401);
+    }
+
+    try {
+      const token = await getTenantToken(env);
+      const url = new URL(request.url);
+
+      // 1. GET ?action=chats -> 获取机器人已加入的飞书群列表
+      if (request.method === 'GET' && url.searchParams.get('action') === 'chats') {
+        const res = await fetch('https://open.feishu.cn/open-apis/im/v1/chats?page_size=50', {
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (data.code !== 0) throw new Error('读取群列表失败: ' + (data.msg || data.code));
+        const chats = (data.data?.items || []).map(c => ({ chat_id: c.chat_id, name: c.name }));
+        return jsonRes({ ok: true, chats });
+      }
+
+      // 2. POST -> 上传原版高清 PNG 报表图 + 发送飞书卡片到指定群或个人
+      if (request.method === 'POST') {
+        const body = await request.json();
+        const { receive_id_type = 'chat_id', receive_id, title, subtitle = '', ai_summary = '', extra_note = '', image_base64 } = body;
+        if (!receive_id) return jsonRes({ ok: false, error: '缺少接收方 receive_id' }, 400);
+        if (!image_base64) return jsonRes({ ok: false, error: '缺少报表图片数据' }, 400);
+
+        // Base64 -> 二进制 Blob 并上传到飞书拿 image_key
+        const b64 = image_base64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+        const binStr = atob(b64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const fd = new FormData();
+        fd.append('image_type', 'message');
+        fd.append('image', new Blob([bytes], { type: 'image/png' }), 'mep_progress_report.png');
+
+        const upRes = await fetch('https://open.feishu.cn/open-apis/im/v1/images', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + token },
+          body: fd
+        });
+        const upData = await upRes.json();
+        if (upData.code !== 0 || !upData.data?.image_key) {
+          throw new Error('飞书上传图片失败: ' + (upData.msg || upData.code));
+        }
+
+        // 组装包含「原版高清报表图 + AI 摘要」的飞书卡片
+        const elements = [];
+        if (extra_note) elements.push({ tag: 'markdown', content: '**📌 批注提醒：**' + extra_note });
+        elements.push({
+          tag: 'img',
+          img_key: upData.data.image_key,
+          alt: { tag: 'plain_text', content: title || 'MEP Progress Report' },
+          mode: 'fit_horizontal',
+          preview: true
+        });
+        if (ai_summary) {
+          elements.push({ tag: 'hr' });
+          elements.push({ tag: 'markdown', content: ai_summary });
+        }
+
+        const card = {
+          config: { wide_screen_mode: true },
+          header: {
+            template: 'blue',
+            title: { tag: 'plain_text', content: title || 'MEP Progress Report' },
+            ...(subtitle ? { subtitle: { tag: 'plain_text', content: subtitle } } : {})
+          },
+          elements
+        };
+
+        const sendRes = await fetch(
+          'https://open.feishu.cn/open-apis/im/v1/messages?receive_id_type=' + encodeURIComponent(receive_id_type),
+          {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              receive_id,
+              msg_type: 'interactive',
+              content: JSON.stringify(card)
+            })
+          }
+        );
+        const sendData = await sendRes.json();
+        if (sendData.code !== 0) throw new Error('飞书发送消息失败: ' + (sendData.msg || sendData.code));
+        return jsonRes({ ok: true, message_id: sendData.data?.message_id, image_key: upData.data.image_key });
+      }
+
+      return jsonRes({ ok: true, service: 'MEP Feishu HD Image Relay Ready' });
+    } catch (err) {
+      return jsonRes({ ok: false, error: err.message || String(err) }, 500);
+    }
+  }
+};`;
+
     const DEFAULT_FEISHU_CFG = {
+      workerUrl: '',
+      workerToken: '',
       routes: [
-        { id: 'r_group_daily', name: '项目 MEP 进度总群 (日报/周报)', targetType: 'group', targetNote: '飞书项目总群', webhookUrl: '' },
-        { id: 'r_mgmt_period', name: '管理层汇报群 (月报/季报/年报)', targetType: 'group', targetNote: '机电管理层群', webhookUrl: '' },
-        { id: 'r_pm_direct',   name: '项目经理 / 机电经理直推', targetType: 'person', targetNote: '指定人员私信', webhookUrl: '' }
+        { id: 'r_group_daily', name: '项目 MEP 进度总群 (原版高清图)', targetType: 'worker_chat', targetNote: '飞书群', webhookUrl: '' },
+        { id: 'r_pm_direct',   name: '项目经理 / 机电经理 (个人直推)', targetType: 'worker_email', targetNote: '个人邮箱', webhookUrl: '' },
+        { id: 'r_bitable_wh',  name: '多维表格 Webhook 留底', targetType: 'webhook', targetNote: '多维表格自动化', webhookUrl: '' }
       ],
       ai: {
         baseUrl: '',
@@ -2898,7 +3082,7 @@ Total Insulation - 25 Mtr`;
     let currentDate = dateOffset(-1);
     let activePeriod = 'daily'; // daily | weekly | monthly | quarterly | annual
     let splitGranularityMap = { weekly: 'day', monthly: 'week', quarterly: 'month', annual: 'quarter' };
-    let pushPreviewMode = 'card'; // card | image
+    let pushPreviewMode = 'image'; // card | image
     let aiSummaryLang = 'zh';   // zh | en
     let activeDrawer = 'duct';
     let activeDetailDisc = 'duct';
@@ -3879,6 +4063,53 @@ Total Insulation - 25 Mtr`;
         return;
       }
 
+      const isWorkerRoute = ['worker_chat', 'worker_email', 'worker_openid'].includes(route?.targetType);
+      if (isWorkerRoute) {
+        const wUrl = (feishuCfg.workerUrl || '').trim();
+        const targetId = (route?.webhookUrl || '').trim();
+        if (!wUrl || !/^https:\/\//i.test(wUrl)) {
+          showToast('请先在「飞书自动化 & AI设置」顶部填写 Cloudflare Worker 地址');
+          return;
+        }
+        if (!targetId) {
+          showToast('请先为该目标填写飞书群 ID (oc_xxx) 或同事邮箱');
+          return;
+        }
+        const rep = computeReportForPeriod(currentDate, activePeriod);
+        const canvas = renderReportToCanvas(rep);
+        const imageBase64 = canvas.toDataURL('image/png');
+        const idTypeMap = { worker_chat: 'chat_id', worker_email: 'email', worker_openid: 'open_id' };
+        const aiText = lang === 'en' ? payload.ai_summary_en : (payload.ai_summary_zh + (payload.ai_llm_insight ? `\n\n${payload.ai_llm_insight}` : ''));
+
+        showToast('正在上传原版高清报表图并推送到飞书…');
+        try {
+          const headers = { 'Content-Type': 'application/json' };
+          if (feishuCfg.workerToken) headers['X-Relay-Token'] = feishuCfg.workerToken.trim();
+          const res = await fetch(wUrl, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              receive_id_type: idTypeMap[route.targetType],
+              receive_id: targetId,
+              title: payload.title,
+              subtitle: `MEP ${payload.period_cn} · ${payload.date_range}`,
+              ai_summary: aiText,
+              extra_note: extraNote,
+              image_base64: imageBase64
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          recordPushLog(payload.period_cn, `${route.name} (高清图)`, '推送成功 ✓');
+          $('#pushModal').classList.remove('open');
+          showToast(`已推送原版高清报表图到飞书：${route.name}`);
+        } catch (err) {
+          recordPushLog(payload.period_cn, `${route.name} (高清图)`, `失败: ${err.message || '网络异常'}`);
+          showToast(`推送失败：${err.message || '请检查 Worker 地址与飞书应用权限'}`);
+        }
+        return;
+      }
+
       const url = (route?.webhookUrl || '').trim();
       if (!url || !/^https:\/\//i.test(url)) {
         showToast('请先在「飞书自动化设置」中为该路由填写 https:// Webhook 链接');
@@ -3896,7 +4127,6 @@ Total Insulation - 25 Mtr`;
         $('#pushModal').classList.remove('open');
         showToast(`已成功推送【${payload.period_cn}】到飞书：${route.name}`);
       } catch (err) {
-        // Fallback: send via no-cors for Feishu Flow webhooks that accept JSON without CORS response headers
         try {
           await fetch(url, {
             method: 'POST',
@@ -3909,7 +4139,7 @@ Total Insulation - 25 Mtr`;
           showToast(`请求已发往飞书 Webhook，请在飞书群/多维表格查收`);
         } catch (err2) {
           recordPushLog(payload.period_cn, route.name, `失败: ${err2.message || '网络异常'}`);
-          showToast('推送失败，请检查 Webhook 链接或点击「复制飞书播报文本」手动转发');
+          showToast('推送失败，请检查 Webhook 链接');
         }
       }
     }
@@ -4946,29 +5176,39 @@ Total Insulation - 25 Mtr`;
     // =========================================================================
     function renderFeishuRoutesEditor() {
       const box = $('#routeListContainer');
-      box.innerHTML = feishuCfg.routes.map((r, i) => `<div class="route-card" data-idx="${i}">
-        <div class="route-grid">
-          <div class="field">
-            <label>路由名称（群名/人员名）</label>
-            <input type="text" class="r-name" value="${esc(r.name)}" placeholder="如：项目进度群 / 项目经理">
+      const phMap = {
+        worker_chat: '群 chat_id（如 oc_xxxxx，可点上方按钮读取）',
+        worker_email: '接收人飞书企业邮箱（如 name@company.com）',
+        worker_openid: '接收人 open_id（如 ou_xxxxx）',
+        webhook: 'https://www.feishu.cn/flow/api/trigger-webhook/...'
+      };
+      box.innerHTML = feishuCfg.routes.map((r, i) => {
+        const t = ['worker_chat', 'worker_email', 'worker_openid', 'webhook'].includes(r.targetType) ? r.targetType : 'webhook';
+        return `<div class="route-card" data-idx="${i}">
+          <div class="route-grid">
+            <div class="field">
+              <label>目标名称（群名 / 姓名）</label>
+              <input type="text" class="r-name" value="${esc(r.name)}" placeholder="如：CRCCI-吉达项目部 / 项目经理">
+            </div>
+            <div class="field">
+              <label>推送方式</label>
+              <select class="r-type">
+                <option value="worker_chat" ${t === 'worker_chat' ? 'selected' : ''}>原版高清图直推（飞书群）</option>
+                <option value="worker_email" ${t === 'worker_email' ? 'selected' : ''}>原版高清图直推（个人邮箱）</option>
+                <option value="worker_openid" ${t === 'worker_openid' ? 'selected' : ''}>原版高清图直推（open_id）</option>
+                <option value="webhook" ${t === 'webhook' ? 'selected' : ''}>多维表格 Webhook</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>群 ID / 个人邮箱 / Webhook 链接</label>
+              <input type="text" class="r-url" value="${esc(r.webhookUrl)}" placeholder="${esc(phMap[t])}">
+            </div>
+            <div>
+              <button class="outline-red r-del-btn" ${feishuCfg.routes.length <= 1 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>删除</button>
+            </div>
           </div>
-          <div class="field">
-            <label>推送对象类型</label>
-            <select class="r-type">
-              <option value="group" ${r.targetType === 'group' ? 'selected' : ''}>飞书群聊</option>
-              <option value="person" ${r.targetType === 'person' ? 'selected' : ''}>指定人员</option>
-              <option value="bitable" ${r.targetType === 'bitable' ? 'selected' : ''}>仅写多维表格</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>飞书自动化 Webhook URL</label>
-            <input type="text" class="r-url" value="${esc(r.webhookUrl)}" placeholder="https://www.feishu.cn/flow/api/trigger-webhook/...">
-          </div>
-          <div>
-            <button class="outline-red r-del-btn" ${feishuCfg.routes.length <= 1 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>删除</button>
-          </div>
-        </div>
-      </div>`).join('');
+        </div>`;
+      }).join('');
     }
 
     function renderPushLogsTable() {
@@ -4979,11 +5219,15 @@ Total Insulation - 25 Mtr`;
     }
 
     function openFeishuCfgModal(initialTab = 'routes') {
+      $('#workerUrlInput').value = feishuCfg.workerUrl || '';
+      $('#workerTokenInput').value = feishuCfg.workerToken || '';
+      $('#chatPickerList').innerHTML = '';
       renderFeishuRoutesEditor();
       $('#aiBaseUrl').value = feishuCfg.ai?.baseUrl || '';
       $('#aiModel').value = feishuCfg.ai?.model || 'deepseek-chat';
       $('#aiApiKey').value = feishuCfg.ai?.apiKey || '';
       $('#aiProjectContext').value = feishuCfg.ai?.projectContext || '';
+      $('#workerCodePre').textContent = CLOUDFLARE_WORKER_SOURCE;
       $('#samplePayloadPre').textContent = JSON.stringify(buildFeishuPayload(feishuCfg.routes[0], 'bilingual', ''), null, 2);
       renderPushLogsTable();
       switchFeishuCfgTab(initialTab);
@@ -5079,9 +5323,10 @@ Total Insulation - 25 Mtr`;
       const pMeta = PERIOD_META[activePeriod];
       $('#pushModalTitle').textContent = `推送 MEP ${pMeta.cn} 到飞书`;
       $('#pushRouteSelect').innerHTML = feishuCfg.routes.map(r => {
-        const typeLbl = r.targetType === 'person' ? '指定人员' : r.targetType === 'bitable' ? '仅多维表格' : '飞书群';
-        const statusHint = r.webhookUrl ? '已配置' : '未填链接';
-        return `<option value="${esc(r.id)}">[${typeLbl}] ${esc(r.name)} (${statusHint})</option>`;
+        const isW = ['worker_chat', 'worker_email', 'worker_openid'].includes(r.targetType);
+        const typeLbl = r.targetType === 'worker_chat' ? '高清图·群' : r.targetType === 'worker_email' ? '高清图·人' : r.targetType === 'worker_openid' ? '高清图·人' : 'Webhook';
+        const ready = isW ? Boolean(feishuCfg.workerUrl && r.webhookUrl) : Boolean(r.webhookUrl);
+        return `<option value="${esc(r.id)}">[${typeLbl}] ${esc(r.name)} (${ready ? '已就绪' : '待配置'})</option>`;
       }).join('');
       refreshPushModalPreview();
       $('#pushModal').classList.add('open');
@@ -5209,9 +5454,55 @@ Total Insulation - 25 Mtr`;
     $$('#feishuCfgTabs .tab').forEach(b => b.onclick = () => switchFeishuCfgTab(b.dataset.fcfg));
 
     $('#addRouteBtn').onclick = () => {
-      feishuCfg.routes.push({ id: 'r_' + Date.now(), name: '新推送路由', targetType: 'group', targetNote: '', webhookUrl: '' });
+      feishuCfg.routes.push({ id: 'r_' + Date.now(), name: '新推送目标', targetType: 'worker_chat', targetNote: '', webhookUrl: '' });
       renderFeishuRoutesEditor();
     };
+    $('#copyWorkerCodeBtn').onclick = () => {
+      copyTextSafe(CLOUDFLARE_WORKER_SOURCE);
+      showToast('已复制完整 Cloudflare Worker 代码');
+    };
+    $('#fetchFeishuChatsBtn').onclick = async () => {
+      const wUrl = $('#workerUrlInput').value.trim();
+      const token = $('#workerTokenInput').value.trim();
+      if (!wUrl || !/^https:\/\//i.test(wUrl)) {
+        showToast('请先填入以 https:// 开头的 Worker 地址');
+        return;
+      }
+      const listEl = $('#chatPickerList');
+      listEl.innerHTML = '<span style="font-size:12px;color:var(--muted)">正在从飞书读取机器人所在群…</span>';
+      try {
+        const sep = wUrl.includes('?') ? '&' : '?';
+        const headers = token ? { 'X-Relay-Token': token } : {};
+        const res = await fetch(`${wUrl}${sep}action=chats`, { headers });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const chats = data.chats || [];
+        if (!chats.length) {
+          listEl.innerHTML = '<span style="font-size:12px;color:var(--amber)">未读到群聊：请先把飞书机器人拉进你的目标群，并确认已开通 im:chat:readonly 权限。</span>';
+          return;
+        }
+        listEl.innerHTML = '<span style="font-size:11.5px;color:var(--muted);width:100%">点击下方群名，自动添加到推送列表：</span>' +
+          chats.map(c => `<button class="ghost pick-chat-btn" data-cid="${esc(c.chat_id)}" data-cname="${esc(c.name)}">+ ${esc(c.name)} (${esc(c.chat_id.slice(0, 10))}…)</button>`).join('');
+      } catch (err) {
+        listEl.innerHTML = `<span style="font-size:12px;color:var(--red)">读取失败：${esc(err.message || '请检查 Worker 地址与环境变量')}</span>`;
+      }
+    };
+    $('#chatPickerList').addEventListener('click', e => {
+      const btn = e.target.closest('.pick-chat-btn');
+      if (!btn) return;
+      const cid = btn.dataset.cid, cname = btn.dataset.cname;
+      const exist = feishuCfg.routes.find(r => r.webhookUrl === cid);
+      if (exist) { showToast(`群「${cname}」已在路由列表中`); return; }
+      const emptyWorker = feishuCfg.routes.find(r => r.targetType === 'worker_chat' && !r.webhookUrl);
+      if (emptyWorker) {
+        emptyWorker.name = cname;
+        emptyWorker.webhookUrl = cid;
+      } else {
+        feishuCfg.routes.push({ id: 'r_' + Date.now(), name: cname, targetType: 'worker_chat', targetNote: '飞书群', webhookUrl: cid });
+      }
+      renderFeishuRoutesEditor();
+      showToast(`已填入飞书群「${cname}」，别忘了点右下角保存配置`);
+    });
     $('#routeListContainer').addEventListener('click', e => {
       const del = e.target.closest('.r-del-btn');
       if (!del || feishuCfg.routes.length <= 1) return;
@@ -5227,10 +5518,12 @@ Total Insulation - 25 Mtr`;
       showToast('已清空推送日志');
     };
     $('#saveFeishuCfgBtn').onclick = () => {
+      feishuCfg.workerUrl = $('#workerUrlInput').value.trim();
+      feishuCfg.workerToken = $('#workerTokenInput').value.trim();
       const cards = $$('#routeListContainer .route-card');
       feishuCfg.routes = cards.map((card, i) => ({
         id: feishuCfg.routes[i]?.id || ('r_' + Date.now() + '_' + i),
-        name: card.querySelector('.r-name').value.trim() || `推送路由 ${i + 1}`,
+        name: card.querySelector('.r-name').value.trim() || `推送目标 ${i + 1}`,
         targetType: card.querySelector('.r-type').value,
         targetNote: card.querySelector('.r-name').value.trim(),
         webhookUrl: card.querySelector('.r-url').value.trim()
@@ -5622,6 +5915,8 @@ Total Insulation - 25 Mtr`;
         const savedFeishu = JSON.parse(localStorage.getItem('mepV40_feishuCfg') || 'null');
         if (savedFeishu) {
           feishuCfg = {
+            workerUrl: savedFeishu.workerUrl || '',
+            workerToken: savedFeishu.workerToken || '',
             routes: Array.isArray(savedFeishu.routes) && savedFeishu.routes.length ? savedFeishu.routes : DEFAULT_FEISHU_CFG.routes,
             ai: { ...DEFAULT_FEISHU_CFG.ai, ...(savedFeishu.ai || {}) }
           };
