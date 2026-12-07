@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MEP AI 工程进度与日报台账 v3.0</title>
+  <title>MEP AI 工程进度与日报台账 v4.0</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -14,6 +14,9 @@
       --ink: #111827;
       --ink-2: #374151;
       --muted: #6b7280;
+      --primary: #1e40af;
+      --chw: #0f766e;
+      --plumb: #1d4ed8;
       --accent: #1e40af;
       --accent-hover: #1e3a8a;
       --accent-soft: #eff6ff;
@@ -27,6 +30,9 @@
       --red: #b91c1c;
       --red-bg: #fef2f2;
       --red-border: #fee2e2;
+      --feishu: #1456f0;
+      --feishu-bg: #eff4ff;
+      --feishu-border: #c7d9ff;
       --radius: 8px;
       --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
@@ -57,7 +63,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -94,9 +100,9 @@
       align-items: center;
       padding: 1px 6px;
       border-radius: 4px;
-      background: var(--surface);
-      color: var(--muted);
-      border: 1px solid var(--border);
+      background: var(--feishu-bg);
+      color: var(--feishu);
+      border: 1px solid var(--feishu-border);
       font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
@@ -201,7 +207,7 @@
       margin: 14px auto 24px;
       padding: 0 20px;
       display: grid;
-      grid-template-columns: minmax(360px, 0.39fr) minmax(560px, 0.61fr);
+      grid-template-columns: minmax(340px, 0.37fr) minmax(560px, 0.63fr);
       gap: 14px;
       align-items: start;
     }
@@ -234,7 +240,7 @@
 
     .card-body { padding: 14px; }
 
-    /* Buttons — Restrained Enterprise Style */
+    /* Buttons */
     button {
       border: 1px solid transparent;
       border-radius: 6px;
@@ -255,6 +261,25 @@
       font-weight: 600;
     }
     button.primary:hover, button.chw-btn:hover, button.plumb-btn:hover { background: #1f2937; }
+
+    button.feishu-btn {
+      background: var(--feishu);
+      color: #fff;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    button.feishu-btn:hover { background: #1044c2; }
+
+    button.outline-feishu {
+      background: var(--feishu-bg);
+      color: var(--feishu);
+      border-color: var(--feishu-border);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    button.outline-feishu:hover { background: #dce7ff; }
 
     button.success {
       background: #166534;
@@ -309,7 +334,7 @@
     }
     button.outline-red:hover { background: var(--red-bg); }
 
-    /* Left Discipline Switcher — Clean Underline Tabs */
+    /* Left Discipline Switcher */
     .drawer-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -388,7 +413,7 @@
 
     textarea {
       width: 100%;
-      min-height: 290px;
+      min-height: 270px;
       resize: vertical;
       border: 1px solid var(--border-strong);
       border-radius: 6px;
@@ -477,7 +502,7 @@
     }
     .dn-chip b { color: var(--ink); }
 
-    /* Right KPI Strip — Clean Monochrome Metrics */
+    /* Right KPI Strip */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -504,7 +529,7 @@
     .kpi-val small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 2px; }
     .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Main Tabs — Clean Underline Bar */
+    /* Main Tabs */
     .tabs {
       display: flex;
       gap: 2px;
@@ -546,6 +571,57 @@
     .panel { display: none; }
     .panel.active { display: block; }
 
+    /* Period Switcher Bar (v4.0) */
+    .period-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .period-pills {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .period-pill {
+      padding: 5px 11px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .period-pill:hover { border-color: var(--border-strong); color: var(--ink); }
+    .period-pill.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+    .period-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .period-meta select {
+      padding: 3px 7px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: #fff;
+      font: 500 11.5px inherit;
+      color: var(--ink);
+    }
+
     /* DPR Toolbar & Excel Preview */
     .dpr-toolbar {
       display: flex;
@@ -582,7 +658,7 @@
 
     table.dpr-excel {
       width: 100%;
-      min-width: 660px;
+      min-width: 640px;
       border-collapse: collapse;
       font-family: "Times New Roman", "Songti SC", "SimSun", serif;
       color: #000000;
@@ -596,7 +672,7 @@
       font-size: 14px;
       line-height: 1.3;
     }
-    table.dpr-excel .dpr-title td { background-color: #E2EFDA; font-size: 20px; font-weight: 700; padding: 7px 10px; }
+    table.dpr-excel .dpr-title td { background-color: #E2EFDA; font-size: 19px; font-weight: 700; padding: 7px 10px; }
     table.dpr-excel .dpr-hdr, table.dpr-excel .dpr-left { background-color: #D9E1F2; font-weight: 400; }
     table.dpr-excel .dpr-div td { background-color: #C6E0B4; height: 11px; padding: 0; }
     table.dpr-excel .dpr-data { background-color: #ffffff; font-variant-numeric: tabular-nums; }
@@ -612,6 +688,115 @@
       pointer-events: none;
     }
     .pct-val { position: relative; z-index: 2; display: block; padding: 5px 6px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    /* AI Analytics Panel (v4.0) */
+    .ai-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 13px;
+      margin-bottom: 12px;
+    }
+    .ai-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ai-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #111827;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .ai-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .ai-metric-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: var(--surface);
+    }
+    .ai-metric-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .ai-status-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .ai-status-tag.good { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .ai-status-tag.warn { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .ai-status-tag.risk { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+    .ai-status-tag.idle { background: #fff; color: var(--muted); border: 1px solid var(--border); }
+    .ai-metric-line {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+    .ai-alerts {
+      display: grid;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .ai-alert-row {
+      padding: 6px 9px;
+      border-radius: 5px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+    }
+    .ai-alert-row.risk { background: var(--red-bg); border-color: var(--red-border); color: #991b1b; }
+    .ai-alert-row.warn { background: var(--amber-bg); border-color: var(--amber-border); color: #92400e; }
+    .ai-alert-row.good { background: var(--green-bg); border-color: var(--green-border); color: #166534; }
+    .ai-summary-box {
+      white-space: pre-wrap;
+      padding: 10px 11px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--ink);
+    }
+    .ai-llm-box {
+      margin-top: 8px;
+      padding: 10px 11px;
+      border-radius: 6px;
+      background: var(--feishu-bg);
+      border: 1px solid var(--feishu-border);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre-wrap;
+      display: none;
+    }
+    .ai-llm-box.visible { display: block; }
 
     /* Ledger Trace Box */
     .ledger-box {
@@ -732,7 +917,7 @@
     .tag.plumb { background: #eff6ff; color: #1d4ed8; border-color: #dbeafe; }
     .tag.estimate { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
     .tag.ins-only { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
-    .tag.ignore { background: var(--surface); color: var(--muted); }
+    .tag.feishu { background: var(--feishu-bg); color: var(--feishu); border-color: var(--feishu-border); }
 
     details.audit {
       margin-top: 10px;
@@ -834,6 +1019,138 @@
     .empty-history h3 { margin: 0 0 6px; color: var(--ink); font-size: 14px; }
     .empty-history p { margin: 0 0 12px; font-size: 12.5px; }
 
+    /* Feishu Route Cards & Guide */
+    .route-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 11px;
+      background: var(--surface);
+      margin-bottom: 8px;
+    }
+    .route-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.8fr 1.6fr auto;
+      gap: 7px;
+      align-items: end;
+    }
+    .guide-step {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      margin-bottom: 6px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+    .guide-step b { color: var(--ink); }
+    .code-pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow-x: auto;
+      max-height: 240px;
+      margin: 6px 0 0;
+    }
+
+    /* Feishu Native Card Visual Preview (v4.1) */
+    .feishu-card-preview {
+      border: 1px solid #d0d7e2;
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      margin-bottom: 10px;
+    }
+    .fc-header {
+      background: linear-gradient(90deg, #1456f0 0%, #2b6ef5 100%);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fc-header-title { font-size: 14px; font-weight: 650; }
+    .fc-header-tag {
+      font-size: 11px;
+      background: rgba(255,255,255,0.2);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .fc-body { padding: 12px 14px; }
+    .fc-note {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .fc-sec-title {
+      font-size: 12px;
+      font-weight: 650;
+      color: #1f2937;
+      margin: 10px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fc-sec-title:first-child { margin-top: 0; }
+    table.fc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    table.fc-table th {
+      background: #f3f6fc;
+      color: #374151;
+      font-weight: 600;
+      padding: 6px 8px;
+      border: 1px solid #e2e8f0;
+      text-align: center;
+      white-space: nowrap;
+    }
+    table.fc-table td {
+      padding: 6px 8px;
+      border: 1px solid #e2e8f0;
+      text-align: center;
+      color: #111827;
+      font-variant-numeric: tabular-nums;
+    }
+    table.fc-table td:first-child, table.fc-table th:first-child { text-align: left; }
+    .fc-ai-box {
+      background: #f8fafc;
+      border-left: 3px solid #1456f0;
+      padding: 8px 10px;
+      border-radius: 0 5px 5px 0;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #1f2937;
+      white-space: pre-wrap;
+    }
+    .fc-img-wrap {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+    .fc-img-wrap img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      background: #fff;
+    }
+
     footer {
       max-width: 1580px;
       margin: 0 auto 20px;
@@ -880,7 +1197,7 @@
     .modal-box {
       background: #fff;
       border-radius: 8px;
-      max-width: 520px;
+      max-width: 540px;
       width: 100%;
       padding: 18px 20px;
       box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2);
@@ -896,15 +1213,17 @@
     @media (max-width: 1180px) {
       main { grid-template-columns: 1fr; }
       .kpi-grid, .kpi-grid.five { grid-template-columns: repeat(2, 1fr); }
+      .ai-grid { grid-template-columns: 1fr; }
       .history-search-row { grid-template-columns: repeat(2, 1fr); }
       .history-stats { grid-template-columns: 1fr; }
+      .route-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
       header { padding: 8px 12px; }
       main { padding: 0 12px; }
       .quick-fields, .quick-fields.two, .settings-grid, .history-search-row { grid-template-columns: 1fr; }
       .dn-ref-grid { grid-template-columns: repeat(2, 1fr); }
-      textarea { min-height: 220px; }
+      textarea { min-height: 210px; }
     }
   </style>
 </head>
@@ -915,7 +1234,7 @@
       <div class="brand">
         <div class="brand-logo">MEP</div>
         <h1>MEP AI 工程进度与日报台账</h1>
-        <span class="version-pill">v3.0</span>
+        <span class="version-pill">v4.0</span>
       </div>
 
       <div class="global-date-bar">
@@ -938,6 +1257,7 @@
       </div>
 
       <div class="header-right">
+        <button class="outline-feishu" id="openFeishuCfgBtn">飞书自动化 &amp; AI设置</button>
         <button class="outline-primary" id="openBaselineBtn">期初基数</button>
         <span class="pill clickable" id="archiveCountPill" title="查看历史归档">已归档 0 天</span>
         <button class="success" id="saveAllDayBtn">保存本日全部</button>
@@ -966,7 +1286,7 @@
           </button>
         </div>
 
-        <!-- DRAWER 1: DUCT (100% v1.7 Engine) -->
+        <!-- DRAWER 1: DUCT -->
         <div class="drawer-pane active" id="drawer-duct">
           <div class="drawer-toolbar">
             <span style="font-size:12px;font-weight:600;color:var(--ink-2)">风管面积与保温核算 (m²)</span>
@@ -1022,7 +1342,7 @@
           </details>
         </div>
 
-        <!-- DRAWER 2: CHW (Pipe Length m + Inch->DN + Dual Mode) -->
+        <!-- DRAWER 2: CHW -->
         <div class="drawer-pane" id="drawer-chw">
           <div class="drawer-toolbar">
             <span style="font-size:12px;font-weight:600;color:var(--ink-2)">冷冻水长度与管径核算 (m)</span>
@@ -1068,7 +1388,7 @@
           </details>
         </div>
 
-        <!-- DRAWER 3: PLUMBING (Pipe Length m + Inch->DN + Dual Mode) -->
+        <!-- DRAWER 3: PLUMBING -->
         <div class="drawer-pane" id="drawer-plumbing">
           <div class="drawer-toolbar">
             <span style="font-size:12px;font-weight:600;color:var(--ink-2)">给排水长度与管径核算 (m)</span>
@@ -1119,36 +1439,37 @@
     <!-- RIGHT COLUMN: Aggregated KPIs + 6 Tabs -->
     <section class="card">
       <div class="card-head">
-        <h2>进度报表与台账汇总</h2>
+        <h2>进度报表、AI 分析与飞书推送</h2>
+        <span style="font-size:11.5px;color:var(--muted)" id="activePeriodBadge">当前视图：日报</span>
       </div>
       <div class="card-body">
         <!-- 4 Aggregated KPI Cards -->
         <div class="kpi-grid">
-          <div class="kpi-card blue">
+          <div class="kpi-card">
             <div class="kpi-label">风管 Duct (安装 / 保温)</div>
             <div class="kpi-val"><span id="kpiDuct">0.00</span><small>m²</small></div>
             <div class="kpi-sub" id="kpiDuctSub">保温 0.00 m² · 人数 —</div>
           </div>
-          <div class="kpi-card teal">
+          <div class="kpi-card">
             <div class="kpi-label">冷冻水 CHW (安装 / 辅项)</div>
             <div class="kpi-val"><span id="kpiChw">0.00</span><small>m</small></div>
             <div class="kpi-sub" id="kpiChwSub">辅项 0 项 · 人数 —</div>
           </div>
-          <div class="kpi-card purple">
+          <div class="kpi-card">
             <div class="kpi-label">给排水 Plumbing (安装 / 保温)</div>
             <div class="kpi-val"><span id="kpiPlumb">0.00</span><small>m</small></div>
             <div class="kpi-sub" id="kpiPlumbSub">保温 0.00 m · 人数 —</div>
           </div>
-          <div class="kpi-card green">
-            <div class="kpi-label">MEP 当日汇总人力</div>
-            <div class="kpi-val"><span id="kpiTotalMp">0</span><small>人</small></div>
+          <div class="kpi-card">
+            <div class="kpi-label">MEP 周期汇总人力</div>
+            <div class="kpi-val"><span id="kpiTotalMp">0</span><small id="kpiMpUnit">人</small></div>
             <div class="kpi-sub" id="kpiTotalMpSub">工长 0 + 工人 0</div>
           </div>
         </div>
 
         <!-- 6 Navigation Tabs -->
         <div class="tabs" id="mainTabs">
-          <button class="tab active" data-tab="dprPanel">Daily Progress Report</button>
+          <button class="tab active" data-tab="dprPanel">Progress Report &amp; AI</button>
           <button class="tab" data-tab="reportPanel">文本日报</button>
           <button class="tab" data-tab="matrixPanel">楼层×区域汇总</button>
           <button class="tab" data-tab="detailPanel">计算与解析明细</button>
@@ -1156,8 +1477,27 @@
           <button class="tab" data-tab="historyPanel">历史检索与台账 <span class="badge-count ok" id="historyBadge">0</span></button>
         </div>
 
-        <!-- TAB 1: Daily Progress Report -->
+        <!-- TAB 1: Multi-Period Progress Report + AI Analytics + Feishu Push -->
         <div class="panel active" id="dprPanel">
+          <!-- v4.0 Period Selector Bar -->
+          <div class="period-bar">
+            <div class="period-pills" id="periodPills">
+              <button class="period-pill active" data-period="daily">日报 Daily</button>
+              <button class="period-pill" data-period="weekly">周报 Weekly</button>
+              <button class="period-pill" data-period="monthly">月报 Monthly</button>
+              <button class="period-pill" data-period="quarterly">季度报 Quarterly</button>
+              <button class="period-pill" data-period="annual">年报 Annual</button>
+            </div>
+            <div class="period-meta">
+              <span id="periodRangeText">统计区间：—</span>
+              <select id="splitGranularity" title="对比拆分粒度" style="display:none"></select>
+              <select id="mpAggMode" title="多日周期人力口径" style="display:none">
+                <option value="mandays">人力口径：累计人天 (Man-days)</option>
+                <option value="avg">人力口径：日均人数 (Avg/day)</option>
+              </select>
+            </div>
+          </div>
+
           <div class="dpr-toolbar">
             <div class="dpr-mode-group">
               <label for="dprMode">报表模式：</label>
@@ -1171,10 +1511,11 @@
               </label>
             </div>
             <div class="export-bar">
+              <button class="feishu-btn" id="openPushModalBtn">推送到飞书群/人员</button>
               <button class="outline-green" id="exportExcelBtn">导出 Excel (.xls)</button>
               <button class="outline-primary" id="exportPngBtn">导出高清 PNG</button>
               <button class="outline-primary" id="copyTableBtn">复制带样式表格</button>
-              <button class="ghost" id="exportDayCsvBtn">导出本日 CSV</button>
+              <button class="ghost" id="exportDayCsvBtn">导出 CSV</button>
             </div>
           </div>
 
@@ -1182,10 +1523,33 @@
             <table class="dpr-excel" id="dprPreviewTable"></table>
           </div>
 
+          <!-- v4.0 AI Engineering Data Analytics Panel -->
+          <div class="ai-box" id="aiAnalyticsBox">
+            <div class="ai-head">
+              <div class="ai-title-wrap">
+                <span class="ai-badge">AI 数据分析</span>
+                <span style="font-size:13px;font-weight:650;color:var(--ink)" id="aiPanelTitle">MEP 进度偏差、工效与分期对比分析</span>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                <div class="filter-pills" id="aiLangPills">
+                  <button class="filter-pill active" data-lang="zh">中文播报</button>
+                  <button class="filter-pill" data-lang="en">English Brief</button>
+                </div>
+                <button class="ghost" id="copyAiSummaryBtn">复制分析摘要</button>
+                <button class="outline-feishu" id="runLlmAnalyzeBtn">大模型深度研判</button>
+              </div>
+            </div>
+
+            <div class="ai-grid" id="aiMetricCards"></div>
+            <div class="ai-alerts" id="aiAlertList"></div>
+            <div class="ai-summary-box" id="aiSummaryBox"></div>
+            <div class="ai-llm-box" id="aiLlmOutput"></div>
+          </div>
+
           <!-- Real-Time Ledger Audit Strip -->
           <div class="ledger-box">
             <div class="ledger-head">
-              <span style="font-size:12.5px;font-weight:600;color:var(--ink)">累计进度核对</span>
+              <span style="font-size:12.5px;font-weight:600;color:var(--ink)" id="ledgerTraceTitle">累计进度核对</span>
               <button class="ghost" id="inlineBaselineBtn">设置期初基数</button>
             </div>
             <div style="overflow-x:auto">
@@ -1195,9 +1559,9 @@
                     <th>专业</th>
                     <th class="num">Total QTY.</th>
                     <th class="num">期初基数 (截止 <span id="ledgerBaseDateLabel">—</span>)</th>
-                    <th class="num">历史归档增量</th>
-                    <th class="num">今日完成</th>
-                    <th class="num">实时 CUM. QTY.</th>
+                    <th class="num">期前历史增量</th>
+                    <th class="num" id="ledgerPeriodColLabel">本期完成</th>
+                    <th class="num">截止 CUM. QTY.</th>
                     <th class="num">% Complete</th>
                   </tr>
                 </thead>
@@ -1237,10 +1601,10 @@
             <div class="filter-pills" id="matrixDiscPills">
               <button class="filter-pill active" data-disc="all">全部专业</button>
               <button class="filter-pill" data-disc="duct">风管 Duct</button>
-              <button class="filter-pill chw" data-disc="chw">冷冻水 CHW</button>
-              <button class="filter-pill plumb" data-disc="plumbing">给排水 Plumbing</button>
+              <button class="filter-pill" data-disc="chw">冷冻水 CHW</button>
+              <button class="filter-pill" data-disc="plumbing">给排水 Plumbing</button>
             </div>
-            <span style="font-size:11.5px;color:var(--muted)">按专业 × 楼层 × 区域聚合</span>
+            <span style="font-size:11.5px;color:var(--muted)" id="matrixPeriodHint">按专业 × 楼层 × 区域聚合</span>
           </div>
           <div class="scroll-table">
             <table class="data-table">
@@ -1266,13 +1630,12 @@
           <div class="panel-bar">
             <div class="filter-pills" id="detailDiscPills">
               <button class="filter-pill active" data-disc="duct">风管 Duct 明细</button>
-              <button class="filter-pill chw" data-disc="chw">冷冻水 CHW 明细 (可编辑)</button>
-              <button class="filter-pill plumb" data-disc="plumbing">给排水 Plumbing 明细 (可编辑)</button>
+              <button class="filter-pill" data-disc="chw">冷冻水 CHW 明细 (可编辑)</button>
+              <button class="filter-pill" data-disc="plumbing">给排水 Plumbing 明细 (可编辑)</button>
             </div>
             <div id="detailExtraActions" style="display:flex;gap:6px;flex-wrap:wrap"></div>
           </div>
 
-          <!-- Duct Detail Sub-pane -->
           <div id="detailPane-duct">
             <div class="filter-pills" id="ductFilterPills" style="margin-bottom:8px">
               <button class="filter-pill active" data-filter="all">全部</button>
@@ -1306,7 +1669,6 @@
             </details>
           </div>
 
-          <!-- CHW & Plumbing Dual-Mode Editable Detail Table -->
           <div id="detailPane-pipe" style="display:none">
             <div class="scroll-table">
               <table class="data-table">
@@ -1397,19 +1759,19 @@
               <div class="kpi-label">命中天数</div>
               <div class="kpi-val"><span id="hKpiDays">0</span><small>天</small></div>
             </div>
-            <div class="kpi-card blue">
+            <div class="kpi-card">
               <div class="kpi-label">区间风管安装</div>
               <div class="kpi-val"><span id="hKpiDuct">0.00</span><small>m²</small></div>
             </div>
-            <div class="kpi-card teal">
+            <div class="kpi-card">
               <div class="kpi-label">区间冷冻水安装</div>
               <div class="kpi-val"><span id="hKpiChw">0.00</span><small>m</small></div>
             </div>
-            <div class="kpi-card purple">
+            <div class="kpi-card">
               <div class="kpi-label">区间给排水安装</div>
               <div class="kpi-val"><span id="hKpiPlumb">0.00</span><small>m</small></div>
             </div>
-            <div class="kpi-card green">
+            <div class="kpi-card">
               <div class="kpi-label">区间累计工日</div>
               <div class="kpi-val"><span id="hKpiManDays">0</span><small>人·天</small></div>
             </div>
@@ -1441,17 +1803,151 @@
   </main>
 
   <footer>
-    <span>MEP AI 工程进度与日报台账 v3.0 · 本地离线存储</span>
-    <span>支持 JSON 全库备份与 Excel / PNG 导出</span>
+    <span>MEP AI 工程进度与日报台账 v4.0 · 日/周/月/季/年五周期报表 · AI 进度诊断 · 飞书自动化直推</span>
+    <span>支持 JSON 全库备份、Excel / PNG 导出与飞书多维表格 Webhook 联动</span>
   </footer>
 
   <div class="toast" id="toast"></div>
+
+  <!-- v4.0 Feishu Automation & AI Settings Modal -->
+  <div class="modal-backdrop" id="feishuCfgModal">
+    <div class="modal-box wide">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+        <h3 style="margin:0">飞书自动化推送（方案 A）与 AI 模型设置</h3>
+        <button class="ghost" id="closeFeishuCfgBtn">关闭 ✕</button>
+      </div>
+
+      <div class="tabs" id="feishuCfgTabs" style="margin-bottom:12px">
+        <button class="tab active" data-fcfg="routes">推送路由 (飞书群 / 指定人员)</button>
+        <button class="tab" data-fcfg="ai">AI 大模型 API (可选)</button>
+        <button class="tab" data-fcfg="guide">飞书多维表格自动化 3 步配置指引</button>
+        <button class="tab" data-fcfg="logs">推送记录</button>
+      </div>
+
+      <!-- Subpane 1: Feishu Webhook Routes -->
+      <div id="fcfg-routes">
+        <p>在飞书多维表格「自动化流程」中创建 <b>当收到 Webhook 请求时</b> 触发器，将生成的 Webhook URL 粘贴到下方路由即可实现：<b>① 自动写入多维表格云端存底 + ② 推送消息到任意飞书群或指定人员</b>。</p>
+        <div id="routeListContainer"></div>
+        <div style="margin-top:8px">
+          <button class="outline-primary" id="addRouteBtn">+ 新增推送路由</button>
+        </div>
+      </div>
+
+      <!-- Subpane 2: Optional LLM API -->
+      <div id="fcfg-ai" style="display:none">
+        <p>页面已内置<b>零费用本地 MEP 工程算法</b>（进度偏差、工效异常、预计完工日 ETA）。如需更深入的自然语言风险研判，可在此填入兼容 OpenAI 格式的大模型 API（如 DeepSeek、豆包火山方舟、通义千问等），密钥仅保存在你的浏览器本地。</p>
+        <div class="settings-grid" style="border:1px solid var(--border);border-radius:6px">
+          <div class="field full-span">
+            <label for="aiBaseUrl">API Endpoint (兼容 /v1/chat/completions)</label>
+            <input type="text" id="aiBaseUrl" placeholder="例如：https://api.deepseek.com/v1/chat/completions">
+          </div>
+          <div class="field">
+            <label for="aiModel">模型名称 (Model)</label>
+            <input type="text" id="aiModel" placeholder="例如：deepseek-chat">
+          </div>
+          <div class="field">
+            <label for="aiApiKey">API Key</label>
+            <input type="password" id="aiApiKey" placeholder="sk-...">
+          </div>
+          <div class="field full-span">
+            <label for="aiProjectContext">项目背景提示词（让 AI 更懂你的项目口径）</label>
+            <input type="text" id="aiProjectContext" placeholder="例如：吉达体育场项目 MEP 机电安装，重点关注风管/冷冻水/给排水施工进度与工效瓶颈">
+          </div>
+        </div>
+      </div>
+
+      <!-- Subpane 3: Step-by-Step Feishu Bitable Automation Setup Guide -->
+      <div id="fcfg-guide" style="display:none">
+        <div class="guide-step"><b>第 1 步 · 新建飞书多维表格（MEP 进度报表台账）</b><br>建一张数据表，包含字段：<code>报表周期</code>（单选：日报/周报/月报/季度报/年报）、<code>报表标题</code>、<code>统计区间</code>、<code>风管计划</code>、<code>风管完成</code>、<code>风管累计</code>、<code>风管完成率</code>、<code>冷冻水完成</code>、<code>冷冻水完成率</code>、<code>给排水完成</code>、<code>给排水完成率</code>、<code>总人力</code>、<code>AI分析摘要</code>、<code>发送目标</code>。</div>
+        <div class="guide-step"><b>第 2 步 · 配置飞书「自动化流程」Webhook</b><br>在多维表格右上角点击 <b>自动化 → 新建自动化流程</b>：<br>① <b>触发条件</b>：选择「当收到 Webhook 请求时」，复制生成的 <code>https://www.feishu.cn/flow/api/trigger-webhook/...</code> 链接填到本页面「推送路由」中。<br>② <b>执行动作 1</b>：选择「新增记录」，把 Webhook 传来的字段一一映射到多维表格。<br>③ <b>执行动作 2</b>：选择「发送飞书消息」——接收人可以选<b>任意飞书群聊</b>，也可以选<b>指定人员</b>（如项目经理、机电经理），推荐动作选「发送飞书卡片」，直接传入数据包里的 <code>{{feishu_card}}</code>（飞书原生表格卡片，自动带排版表格与 AI 结论）；也可同时用 <code>{{title}}</code> + <code>{{ai_summary_zh}}</code> 推送。</div>
+        <div class="guide-step"><b>第 3 步 · 标准推送 JSON 字段示例（点击下方一键复制用于飞书测试解析）</b>
+          <pre class="code-pre" id="samplePayloadPre"></pre>
+          <div style="margin-top:6px"><button class="ghost" id="copySamplePayloadBtn">复制标准 JSON 结构</button></div>
+        </div>
+      </div>
+
+      <!-- Subpane 4: Push History Logs -->
+      <div id="fcfg-logs" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:12px;color:var(--muted)">最近 30 条本地推送记录</span>
+          <button class="outline-red" id="clearPushLogsBtn">清空日志</button>
+        </div>
+        <div class="scroll-table" style="max-height:300px">
+          <table class="data-table">
+            <thead><tr><th>时间</th><th>周期</th><th>目标路由</th><th>状态</th></tr></thead>
+            <tbody id="pushLogsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="secondary" id="cancelFeishuCfgBtn">取消</button>
+        <button class="feishu-btn" id="saveFeishuCfgBtn" style="padding:8px 16px">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v4.0 Push Confirmation & Preview Modal -->
+  <div class="modal-backdrop" id="pushModal">
+    <div class="modal-box wide">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+        <h3 style="margin:0" id="pushModalTitle">推送报表到飞书</h3>
+        <button class="ghost" id="closePushModalBtn">关闭 ✕</button>
+      </div>
+
+      <div class="quick-fields two" style="margin-bottom:10px">
+        <div class="field">
+          <label for="pushRouteSelect">选择推送目标（飞书群 / 指定人员）</label>
+          <select id="pushRouteSelect"></select>
+        </div>
+        <div class="field">
+          <label for="pushLangSelect">推送消息语言</label>
+          <select id="pushLangSelect">
+            <option value="bilingual">中英双语（DPR 英文表 + 中文 AI 诊断）</option>
+            <option value="zh">纯中文管理层播报</option>
+            <option value="en">Pure English (Consultant / Client)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:10px">
+        <label for="pushExtraNote">附加批注 / @提醒说明（选填，将一并推送到飞书消息顶部）</label>
+        <input type="text" id="pushExtraNote" placeholder="例如：请各专业工长重点关注冷冻水进度滞后问题，明早 8:00 协调会复盘">
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <label style="font-size:11.5px;font-weight:600;color:var(--muted);margin:0">飞书群/个人推送效果预览（原生表格卡片 / 高清表格图）</label>
+        <div class="filter-pills" id="pushPreviewTabs">
+          <button class="filter-pill active" data-pmode="card">飞书原生表格卡片</button>
+          <button class="filter-pill" data-pmode="image">高清表格图片 (PNG)</button>
+        </div>
+      </div>
+
+      <div id="pushCardPreviewWrap"></div>
+      <div id="pushImgPreviewWrap" class="fc-img-wrap" style="display:none">
+        <img id="pushImgPreview" alt="报表高清图片预览">
+      </div>
+
+      <details class="audit" style="margin-top:0">
+        <summary>查看发送给飞书自动化 Webhook 的完整 JSON（含原生飞书卡片 <code>feishu_card</code> + 多维表格字段）</summary>
+        <pre class="code-pre" id="pushJsonPreview" style="margin:0;border-radius:0"></pre>
+      </details>
+
+      <div class="modal-actions">
+        <button class="ghost" id="openCfgFromPushBtn">管理推送路由</button>
+        <button class="outline-primary" id="copyPushCardJsonBtn">复制飞书卡片 JSON</button>
+        <button class="outline-green" id="copyPushImgBtn">复制表格图片 (直接粘贴飞书)</button>
+        <button class="secondary" id="simulatePushBtn">模拟测试推送</button>
+        <button class="feishu-btn" id="execFeishuPushBtn" style="padding:8px 16px">立即推送到飞书</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Baseline Config Modal -->
   <div class="modal-backdrop" id="baselineModal">
     <div class="modal-box wide">
       <h3>期初基数配置 (Baseline)</h3>
-      <p>只需维护一次三专业的总工程量 (Total QTY.) 与期初累计值。此后每天的 <b>CUM. QTY.</b> 与 <b>% Complete</b> 均按「期初基数 + 截止日期之后的历史归档增量 + 今日完成」实时重算，彻底告别手动结转算重问题。</p>
+      <p>只需维护一次三专业的总工程量 (Total QTY.) 与期初累计值。此后每天及周/月/季/年报的 <b>CUM. QTY.</b> 与 <b>% Complete</b> 均按「期初基数 + 截止日期之后的历史归档增量 + 本期完成」实时重算。</p>
       <div class="field" style="max-width:260px;margin-bottom:12px">
         <label for="baseDateInput">期初截止日期（此日期之后的归档才计入增量）</label>
         <input type="date" id="baseDateInput">
@@ -1560,8 +2056,22 @@
       return p.length === 3 ? `${Number(p[0])}/${Number(p[1])}/${Number(p[2])}` : iso;
     }
 
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const p = iso.split('-');
+      return p.length === 3 ? `${Number(p[1])}/${Number(p[2])}` : iso;
+    }
+
+    function getIsoWeekNumber(dateObj) {
+      const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
     // =========================================================================
-    // 1. REAL-WORLD SAMPLES (Including User's Real Plumbing & CHW Reports)
+    // 1. REAL-WORLD SAMPLES
     // =========================================================================
     const DUCT_MULTI_SAMPLE = `Today progress report
 Zone 1 Level 1
@@ -1650,7 +2160,7 @@ Total Installation - 104 Mtr
 Total Insulation - 25 Mtr`;
 
     // =========================================================================
-    // 2. INCH -> NOMINAL DIAMETER (DN) CONVERSION ENGINE (ASME B36.10 / ISO 6708)
+    // 2. INCH -> NOMINAL DIAMETER (DN) CONVERSION ENGINE
     // =========================================================================
     const INCH_DN_TABLE = [
       { inch: '1/4"',  val: 0.25,  dn: 8 },
@@ -1697,27 +2207,22 @@ Total Insulation - 25 Mtr`;
     }
 
     function extractPipeSizes(text) {
-      const found = [];
       const rawList = [];
       const dnList = [];
-      // 1. Imperial inch sizes: 1-1/2", 3/4", 10", 8 inch, 2.5"
       const inchRegex = /(?:^|[^\d.])(\d+\s*[-\s]\s*\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(?:["”″“＂]|''|\binch(?:es)?\b|\bin\b|英寸|寸)/ig;
       for (const m of text.matchAll(inchRegex)) {
         const rawTok = m[1].replace(/\s+/g, '') + '"';
         const val = inchStringToNumeric(m[1]);
         const dn = inchToDnValue(val);
         if (dn) {
-          found.push({ raw: rawTok, dn: `DN${dn}` });
           rawList.push(rawTok);
           dnList.push(`DN${dn}`);
         }
       }
-      // 2. Metric DN or Ø / mm dia
       const dnRegex = /\bDN\s*[-:]?\s*(\d{2,4})\b/ig;
       for (const m of text.matchAll(dnRegex)) {
         const label = `DN${m[1]}`;
         if (!dnList.includes(label)) {
-          found.push({ raw: label, dn: label });
           rawList.push(label);
           dnList.push(label);
         }
@@ -1729,7 +2234,6 @@ Total Insulation - 25 Mtr`;
         if (!m[1] && !stdDnSet.has(num)) continue;
         const label = `DN${num}`;
         if (!dnList.includes(label)) {
-          found.push({ raw: `${num}mm`, dn: label });
           rawList.push(`${num}mm`);
           dnList.push(label);
         }
@@ -1752,7 +2256,7 @@ Total Insulation - 25 Mtr`;
     }
 
     // =========================================================================
-    // 3. DUCT ENGINE (100% Preserved v1.7 Core)
+    // 3. DUCT ENGINE (Preserved v3.0 Core)
     // =========================================================================
     const norm = s => s
       .replace(/(\d)\s*[xX＊*]\s*(?=\d)/g, '$1×')
@@ -1829,9 +2333,8 @@ Total Insulation - 25 Mtr`;
       lines.forEach((ln, idx) => {
         const t = ln.trim();
         if (!t) return;
-        // 1. Check explicit Foreman / Labor breakdown on this line FIRST (handles "Manpower: 3 foreman, 18 labors," AND "3 Forman's, 19Labor's")
         const fmRe = /(?:(\d+)\s*(?:nos?\.?\s*)?(?:fore?m[ae]n(?:'?s)?|supervisor(?:'?s)?|工长)\b|\b(?:fore?m[ae]n(?:'?s)?|supervisor(?:'?s)?|工长)\s*[:=\-]?\s*(\d+))/ig;
-        const lbRe = /(?:(\d+)\s*(?:nos?\.?\s*)?(?:labou?r(?:'?s|s)?|worker(?:'?s|s)?|helper(?:'?s|s)?|fitter(?:'?s|s)?|tech(?:nician)?s?|工人)\b|\b(?:labou?r(?:'?s|s)?|worker(?:'?s|s)?|helper(?:'?s|s)?|工人)\s*[:=\-]?\s*(\d+))/ig;
+        const lbRe = /(?:(\d+)\s*(?:nos?\.?\s*)?(?:labou?r(?:'?s|s)?|worker(?:'?s|s)?|helper(?:'?s|s)?|fitter(?:'?s|s)?|tech(?:nician)?s?|工人)\b|\b(?:labou?r(?:'?s|s)?|worker(?:'?s|s)?|helper(?:'?s|s)?|fitter(?:'?s|s)?|tech(?:nician)?s?|工人)\s*[:=\-]?\s*(\d+))/ig;
         let lineF = 0, lineL = 0, hitF = false, hitL = false;
         for (const m of t.matchAll(fmRe)) { lineF += Number(m[1] || m[2]); hitF = true; }
         for (const m of t.matchAll(lbRe)) { lineL += Number(m[1] || m[2]); hitL = true; }
@@ -1841,7 +2344,6 @@ Total Insulation - 25 Mtr`;
           entries.push({ raw: t, expression: `${lineF}+${lineL}`, total: lineF + lineL, line: idx + 1 });
           return;
         }
-        // 2. Otherwise check "Total manpower = 5" / "Total man power 8+2=10"
         const tn = norm(t);
         const pattern = /\b(?:total[ \t]*man[ \t]*power|man[ \t]*power(?:[ \t]*total)?)[ \t]*[:=.-]?[ \t]*(\d+(?:[ \t]*[+=][ \t]*\d+)*)/ig;
         for (const match of tn.matchAll(pattern)) {
@@ -1969,7 +2471,6 @@ Total Insulation - 25 Mtr`;
         if (/^equipment\s*:/i.test(content)) return;
         if (/^total(?:ly)?\b/i.test(content) && (/\b(?:sq\.?\s*m|sqm|m2|m²)\b/i.test(content) || /\b(?:fire\s*dampers?|vcd|vd|dampers?)\b/i.test(content))) return;
 
-        // Direct reported area line (e.g. "1.Z5 new duct installation 2.40 sq.m insulation 2.6 sq.m")
         const sqMatches = [...content.matchAll(/(\d+(?:\.\d+)?)\s*(?:sq\.?\s*m|sqm|m2|m²)\b/ig)];
         if (sqMatches.length && !dimsOf(content).length) {
           if (collectOnly) return;
@@ -1991,7 +2492,6 @@ Total Insulation - 25 Mtr`;
           return;
         }
 
-        // Damper lines (Fire Damper / VD / VCD / Smoke Damper) -> count-only (0 m²), supporting multiple sizes on one line!
         const hasDamper = /\b(?:fire\s*dampers?|smoke\s*dampers?|motorized\s*dampers?|v\s*c\s*d|v\s*d|f\s*d|nrd)\b/i.test(content);
         if (hasDamper && !/\binsulat(?:ion|ed|ing|e)\b/i.test(content)) {
           const dMatches = [...content.matchAll(/(\d+(?:\.\d+)?\s*×\s*\d+(?:\.\d+)?)\s*(?:[-:=.]*\s*(\d+)\s*(?:pcs?|pieces?|pics?|nos?)\b)?/ig)];
@@ -2129,7 +2629,7 @@ Total Insulation - 25 Mtr`;
     }
 
     // =========================================================================
-    // 4. PIPE ENGINE FOR CHW & PLUMBING (Length m + Inch->DN + Aux Counts)
+    // 4. PIPE ENGINE FOR CHW & PLUMBING
     // =========================================================================
     const PIPE_WORK_TYPES = [
       { code: 'pipe-install', label: '管道安装 (m)' },
@@ -2156,18 +2656,13 @@ Total Insulation - 25 Mtr`;
       'drilling':     'supports drilling',
       'other':        'accessories'
     };
-    function workTypeEn(code) {
-      return PIPE_WORK_EN[code] || 'pipe work';
-    }
+    function workTypeEn(code) { return PIPE_WORK_EN[code] || 'pipe work'; }
 
     function parsePipeReport(source, discKey, defaultForeman = 1) {
       const lines = (source || '').replace(/[−–—]/g, '-').split(/\r?\n/);
       const defaultSys = discKey === 'chw' ? 'CHW' : 'WS';
       let curZone = 'Unassigned', curLevel = 'General', curCW = '', curSystem = defaultSys;
-      let pendingWork = '';
-      let inNoteBlock = false;
-      let inInspectionBlock = false;
-      let prevLineWasInspection = false;
+      let pendingWork = '', inNoteBlock = false, inInspectionBlock = false, prevLineWasInspection = false;
       const items = [], notes = [], issues = [];
       const reportedTotals = { installM: null, insM: null };
       const manpower = parseManpower(source || '', defaultForeman);
@@ -2175,52 +2670,34 @@ Total Insulation - 25 Mtr`;
       lines.forEach((rawLine, idx) => {
         const line = rawLine.trim();
         if (!line) return;
-        // Skip pure title lines
         if (/^(?:today(?:'s)?\s+(?:work\s+)?progress(?:\s+report)?|to\s*day\s+work\s+report)$/i.test(line)) return;
-        // Manpower lines already parsed (including "3 Forman's, 19Labor's")
         if (/\btotal\s*man\s*power\b|\bman\s*power\b/i.test(line)) return;
         if (/(?:\bfore?m[ae]n(?:'?s)?\b|\blabou?r(?:'?s|s)?\b|\bsupervisor(?:'?s)?\b|工长|工人)/i.test(line) && !/\b(?:mtrs?|meters?|pipe\s+install|duct\s+install|insul)\b/i.test(line)) return;
 
-        // Equipment lines (scissor lift, duct lifter, boom lift, forklift, crane, etc.) -> put into notes, NEVER count as pipe length/aux!
         if (/\b(?:scissor\s*lift|duct\s*lift(?:er)?|boom\s*(?:lift|truck)|man\s*lift|fork\s*lift|mobile\s*crane|tower\s*crane|chain\s*block|welding\s*machine|generator|ladder)\b/i.test(line)) {
           notes.push(`[Equipment] ${line.replace(/^[-•*]\s*/, '')}`);
           return;
         }
 
-        // Reported total summary lines (for cross-check, NEVER double-counted!)
         let mTot = line.match(/^total\s+(?:pipe\s+)?install(?:ation|ed)?\s*[-:=_]?\s*(\d+(?:\.\d+)?)\s*(?:mtrs?|meters?|m)\b/i);
         if (mTot) { reportedTotals.installM = Number(mTot[1]); return; }
         mTot = line.match(/^total\s+(?:pipe\s+)?insulat(?:ion|ed)?\s*[-:=_]?\s*(\d+(?:\.\d+)?)\s*(?:mtrs?|meters?|m)\b/i);
         if (mTot) { reportedTotals.insM = Number(mTot[1]); return; }
 
-        // Inspection / Testing section & line detection (NEVER count as pipe installation!)
         if (/^(?:internal\s+)?(?:inspections?|testing|pressure\s*test(?:ing)?|hydro\s*test(?:ing)?|flushing|wir|qc\s*inspection)\s*[:\-]?$/i.test(line)) {
-          inInspectionBlock = true;
-          inNoteBlock = false;
-          prevLineWasInspection = false;
-          return;
+          inInspectionBlock = true; inNoteBlock = false; prevLineWasInspection = false; return;
         }
-        // Exit inspection/note block if a new installation/progress heading appears
         if (/^(?:pipe\s+)?(?:install(?:ation)?|work\s+done|progress|insulation)\s*[:\-]?$/i.test(line)) {
-          inInspectionBlock = false;
-          inNoteBlock = false;
-          prevLineWasInspection = false;
-          return;
+          inInspectionBlock = false; inNoteBlock = false; prevLineWasInspection = false; return;
         }
-        // Note section detection
         if (/^notes?\s*[:\-]?$/i.test(line)) { inNoteBlock = true; inInspectionBlock = false; prevLineWasInspection = false; return; }
-        if (inNoteBlock) {
-          notes.push(line.replace(/^[-•*]\s*/, ''));
-          return;
-        }
+        if (inNoteBlock) { notes.push(line.replace(/^[-•*]\s*/, '')); return; }
+
         const isInspectionLine = /\b(?:internal\s+inspection|inspection|pressure\s*test(?:ing)?|hydro\s*test(?:ing)?|gravity\s*test|smoke\s*test|leak\s*test|flushing|wir\b)\b/i.test(line);
         const isWrappedQtyOnly = prevLineWasInspection && /^\d+(?:\.\d+)?\s*(?:mtrs?|meters?|m|pcs?|nos?|sets?)\b\.?$/i.test(line);
         if (inInspectionBlock || isInspectionLine || isWrappedQtyOnly) {
-          if (isWrappedQtyOnly && notes.length) {
-            notes[notes.length - 1] += ' ' + line;
-          } else {
-            notes.push(`[Inspection] ${line.replace(/^[-•*]\s*/, '')}`);
-          }
+          if (isWrappedQtyOnly && notes.length) notes[notes.length - 1] += ' ' + line;
+          else notes.push(`[Inspection] ${line.replace(/^[-•*]\s*/, '')}`);
           prevLineWasInspection = isInspectionLine || inInspectionBlock;
           return;
         }
@@ -2230,10 +2707,7 @@ Total Insulation - 25 Mtr`;
           return;
         }
 
-        // Clean numbering prefix (e.g. "1. ", "- ")
         const clean = line.replace(/^\d+\s*[.)\]]\s*/, '').replace(/^[-•*]\s*/, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
-
-        // Extract location context on this line
         const zMatch = clean.match(/\b(?:zone|Z)\s*[-:.]?\s*(\d+)\b/i);
         const lMatch = extractLevel(clean);
         const cwMatch = clean.match(/\bCW\s*[-:#]?\s*(\d+)\b/i);
@@ -2241,7 +2715,6 @@ Total Insulation - 25 Mtr`;
 
         if (zMatch) {
           curZone = 'Z' + zMatch[1];
-          // Reset level & CW when a new numbered/zone header starts unless specified on same line
           curLevel = lMatch || 'General';
           curCW = cwMatch ? `CW-${cwMatch[1]}` : '';
           pendingWork = '';
@@ -2249,16 +2722,10 @@ Total Insulation - 25 Mtr`;
           if (lMatch) curLevel = lMatch;
           if (cwMatch) curCW = `CW-${cwMatch[1]}`;
         }
-        if (sysMatch) {
-          curSystem = sysMatch[1].toUpperCase();
-        } else if (/chilled\s*water/i.test(clean)) {
-          curSystem = 'CHW';
-        }
+        if (sysMatch) curSystem = sysMatch[1].toUpperCase();
+        else if (/chilled\s*water/i.test(clean)) curSystem = 'CHW';
 
-        // Detect ALL quantity + unit occurrences on this line (supports multi-pipe lines like "Z1 l0 200mm 18mtr 250mm 12mtr")
         const qtyMatches = [...clean.matchAll(/[-:=]?\s*(\d+(?:\.\d+)?)\s*(mtrs?|meters?|m\b|pcs?|pieces?|nos?|sets?)\b\.?/ig)];
-
-        // If no quantity on this line, check if it's a pending work heading (e.g. "Pipe Threading both side")
         if (!qtyMatches.length) {
           if (/\bthread(?:ing|ed)?\b/i.test(clean)) pendingWork = 'threading';
           else if (/\bgroov(?:ing|ed)?|coupl(?:ing|er)\b/i.test(clean)) pendingWork = 'coupling';
@@ -2279,12 +2746,9 @@ Total Insulation - 25 Mtr`;
           const rawUnit = qtyMatch[2].toLowerCase();
           const isMeter = rawUnit === 'm' || rawUnit.startsWith('mtr') || rawUnit.startsWith('meter');
           const normUnit = isMeter ? 'm' : (rawUnit.startsWith('pc') || rawUnit.startsWith('piece') ? 'pcs' : rawUnit.startsWith('no') ? 'nos' : 'set');
-
-          // Extract pipe sizes (Inch / mm -> DN) from this segment
           const sizeInfo = extractPipeSizes(segText);
           const checkText = segText + (qtyMatches.length > 1 && mIdx > 0 && !/\b(?:insul|drill|groov|coupl|thread|joint|support)\b/i.test(segText) ? ' ' + clean.slice(0, qtyMatches[0].index) : '');
 
-          // Classify work type
           let workType = 'other';
           if (isMeter) {
             workType = /\binsulat(?:ion|ed|ing)\b/i.test(checkText) ? 'insulation' : 'pipe-install';
@@ -2317,7 +2781,6 @@ Total Insulation - 25 Mtr`;
         });
       });
 
-      // Cross-check reported totals vs parsed sum
       const sumInstall = Number(formatArea(items.reduce((s, r) => s + (Number(r.lengthM) || 0), 0)));
       const sumIns = Number(formatArea(items.reduce((s, r) => s + (Number(r.insM) || 0), 0)));
       const label = discKey === 'chw' ? '冷冻水' : '给排水';
@@ -2333,13 +2796,27 @@ Total Insulation - 25 Mtr`;
     }
 
     // =========================================================================
-    // 5. INDEXEDDB STORAGE & LEDGER STATE
+    // 5. INDEXEDDB STORAGE & GLOBAL STATE (100% Compatible with v3.0 DB)
     // =========================================================================
     const DEFAULT_BASELINE = {
       baselineDate: dateOffset(-5),
       plumbing: { totalQty: 223676, baselineCum: 19265,    defaultPlanned: 129.5, unit: 'm' },
       duct:     { totalQty: 195445, baselineCum: 12509.97, defaultPlanned: 50.4,  unit: 'm²' },
       chw:      { totalQty: 83824,  baselineCum: 3703.04,  defaultPlanned: 22,    unit: 'm' }
+    };
+
+    const DEFAULT_FEISHU_CFG = {
+      routes: [
+        { id: 'r_group_daily', name: '项目 MEP 进度总群 (日报/周报)', targetType: 'group', targetNote: '飞书项目总群', webhookUrl: '' },
+        { id: 'r_mgmt_period', name: '管理层汇报群 (月报/季报/年报)', targetType: 'group', targetNote: '机电管理层群', webhookUrl: '' },
+        { id: 'r_pm_direct',   name: '项目经理 / 机电经理直推', targetType: 'person', targetNote: '指定人员私信', webhookUrl: '' }
+      ],
+      ai: {
+        baseUrl: '',
+        model: 'deepseek-chat',
+        apiKey: '',
+        projectContext: 'MEP 机电安装工程（风管 Duct / 冷冻水 CHW / 给排水 Plumbing），重点关注计划偏差、工效异常与完工周期预测。'
+      }
     };
 
     const LedgerDB = (() => {
@@ -2414,10 +2891,15 @@ Total Insulation - 25 Mtr`;
       return { getAll, put, remove };
     })();
 
-    // Runtime Workspace State
     let baseline = JSON.parse(JSON.stringify(DEFAULT_BASELINE));
-    let ledgerDays = []; // sorted array of DayRecord from IndexedDB
+    let feishuCfg = JSON.parse(JSON.stringify(DEFAULT_FEISHU_CFG));
+    let pushLogs = [];
+    let ledgerDays = [];
     let currentDate = dateOffset(-1);
+    let activePeriod = 'daily'; // daily | weekly | monthly | quarterly | annual
+    let splitGranularityMap = { weekly: 'day', monthly: 'week', quarterly: 'month', annual: 'quarter' };
+    let pushPreviewMode = 'card'; // card | image
+    let aiSummaryLang = 'zh';   // zh | en
     let activeDrawer = 'duct';
     let activeDetailDisc = 'duct';
     let ductDetailFilter = 'all';
@@ -2427,43 +2909,24 @@ Total Insulation - 25 Mtr`;
     let dirtyFlags = { duct: false, chw: false, plumbing: false };
     let savedStatus = { duct: false, chw: false, plumbing: false };
 
-    // Live per-discipline working memory for `currentDate`
     let workState = {
       note: '',
       duct: {
-        sourceText: '',
-        plannedQty: 50.4,
-        foreman: 4,
-        manualLabor: 18,
-        rowOverrides: {},
+        sourceText: '', plannedQty: 50.4, foreman: 4, manualLabor: 18, rowOverrides: {},
         parsed: { items: [], issues: [], manpower: { entries: [], total: null, foreman: 4, labors: null, issues: [] } }
       },
       chw: {
-        sourceText: '',
-        plannedQty: 22,
-        foreman: 1,
-        labor: 4,
-        manpowerAutoTotal: null,
-        items: [],
-        notes: [],
-        issues: [],
-        reportedTotals: { installM: null, insM: null }
+        sourceText: '', plannedQty: 22, foreman: 1, labor: 4, manpowerAutoTotal: null,
+        items: [], notes: [], issues: [], reportedTotals: { installM: null, insM: null }
       },
       plumbing: {
-        sourceText: '',
-        plannedQty: 129.5,
-        foreman: 5,
-        labor: 32,
-        manpowerAutoTotal: null,
-        items: [],
-        notes: [],
-        issues: [],
-        reportedTotals: { installM: null, insM: null }
+        sourceText: '', plannedQty: 129.5, foreman: 5, labor: 32, manpowerAutoTotal: null,
+        items: [], notes: [], issues: [], reportedTotals: { installM: null, insM: null }
       }
     };
 
     // =========================================================================
-    // 6. UI UTILITIES (Toast, Copy, Download, Confirm Modal)
+    // 6. UI UTILITIES
     // =========================================================================
     let toastTimer = null;
     function showToast(msg) {
@@ -2471,7 +2934,7 @@ Total Insulation - 25 Mtr`;
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
     function copyTextSafe(text) {
@@ -2531,8 +2994,101 @@ Total Insulation - 25 Mtr`;
     }
 
     // =========================================================================
-    // 7. COMPUTED METRICS & REAL-TIME LEDGER AGGREGATION
+    // 7. MULTI-PERIOD ENGINE (Daily / Weekly / Monthly / Quarterly / Annual)
     // =========================================================================
+    const PERIOD_META = {
+      daily:     { cn: '日报',   en: 'Daily',     filePrefix: 'Daily_Progress_Report_MEP' },
+      weekly:    { cn: '周报',   en: 'Weekly',    filePrefix: 'Weekly_Progress_Report_MEP' },
+      monthly:   { cn: '月报',   en: 'Monthly',   filePrefix: 'Monthly_Progress_Report_MEP' },
+      quarterly: { cn: '季度报', en: 'Quarterly', filePrefix: 'Quarterly_Progress_Report_MEP' },
+      annual:    { cn: '年报',   en: 'Annual',    filePrefix: 'Annual_Progress_Report_MEP' }
+    };
+
+    function getPeriodBounds(anchorIso, periodType) {
+      const d = new Date((anchorIso || dateOffset(-1)) + 'T12:00:00');
+      const y = d.getFullYear(), m = d.getMonth();
+      const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+
+      if (periodType === 'daily') {
+        return {
+          periodType, startDate: anchorIso, endDate: anchorIso,
+          title: `Daily Progress Report MEP ${formatTitleDate(anchorIso)}`,
+          shortTag: anchorIso,
+          rangeLabel: anchorIso
+        };
+      }
+      if (periodType === 'weekly') {
+        const dow = d.getDay() || 7; // 1=Mon .. 7=Sun
+        const mon = new Date(d); mon.setDate(d.getDate() - (dow - 1));
+        const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+        const wk = getIsoWeekNumber(d);
+        const s = iso(mon), e = iso(sun);
+        return {
+          periodType, startDate: s, endDate: e,
+          title: `Weekly Progress Report MEP ${y} W${String(wk).padStart(2, '0')} (${formatShortDate(s)}–${formatShortDate(e)})`,
+          shortTag: `${y}_W${String(wk).padStart(2, '0')}`,
+          rangeLabel: `${s} ~ ${e} (第 ${wk} 周)`
+        };
+      }
+      if (periodType === 'monthly') {
+        const first = new Date(y, m, 1);
+        const last = new Date(y, m + 1, 0);
+        const s = iso(first), e = iso(last);
+        const ym = `${y}-${String(m + 1).padStart(2, '0')}`;
+        return {
+          periodType, startDate: s, endDate: e,
+          title: `Monthly Progress Report MEP ${ym} (${formatShortDate(s)}–${formatShortDate(e)})`,
+          shortTag: ym,
+          rangeLabel: `${s} ~ ${e}`
+        };
+      }
+      if (periodType === 'quarterly') {
+        const q = Math.floor(m / 3) + 1;
+        const first = new Date(y, (q - 1) * 3, 1);
+        const last = new Date(y, q * 3, 0);
+        const s = iso(first), e = iso(last);
+        return {
+          periodType, startDate: s, endDate: e,
+          title: `Quarterly Progress Report MEP ${y} Q${q} (${formatShortDate(s)}–${formatShortDate(e)})`,
+          shortTag: `${y}_Q${q}`,
+          rangeLabel: `${s} ~ ${e} (${y} Q${q})`
+        };
+      }
+      const s = `${y}-01-01`, e = `${y}-12-31`;
+      return {
+        periodType: 'annual', startDate: s, endDate: e,
+        title: `Annual Progress Report MEP ${y} (1/1–12/31)`,
+        shortTag: `${y}`,
+        rangeLabel: `${s} ~ ${e}`
+      };
+    }
+
+    function getPreviousPeriodBounds(anchorIso, periodType) {
+      const d = new Date((anchorIso || dateOffset(-1)) + 'T12:00:00');
+      const y = d.getFullYear(), m = d.getMonth();
+      const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      if (periodType === 'weekly') {
+        const cur = getPeriodBounds(anchorIso, 'weekly');
+        return { startDate: dateOffset(-7, cur.startDate), endDate: dateOffset(-7, cur.endDate) };
+      }
+      if (periodType === 'monthly') {
+        const first = new Date(y, m - 1, 1);
+        const last = new Date(y, m, 0);
+        return { startDate: iso(first), endDate: iso(last) };
+      }
+      if (periodType === 'quarterly') {
+        const q = Math.floor(m / 3); // 0..3; prev quarter starts at (q-1)*3
+        const first = new Date(y, (q - 1) * 3, 1);
+        const last = new Date(y, q * 3, 0);
+        return { startDate: iso(first), endDate: iso(last) };
+      }
+      if (periodType === 'annual') {
+        return { startDate: `${y - 1}-01-01`, endDate: `${y - 1}-12-31` };
+      }
+      const prevDay = dateOffset(-1, anchorIso);
+      return { startDate: prevDay, endDate: prevDay };
+    }
+
     function getDuctSettings() {
       const pos = (id, fb) => { const v = Number($('#' + id).value); return Number.isFinite(v) && v > 0 ? v : fb; };
       return {
@@ -2573,7 +3129,7 @@ Total Insulation - 25 Mtr`;
           foreman: hasAnyData || savedStatus.duct ? foreman : 0,
           labor: hasAnyData || savedStatus.duct ? labor : 0,
           mpTotal: (hasAnyData || savedStatus.duct) ? (foreman + labor) : 0,
-          hasAutoMp
+          hasAutoMp, hasData: hasAnyData || savedStatus.duct
         };
       }
       const st = workState[discKey];
@@ -2588,80 +3144,312 @@ Total Insulation - 25 Mtr`;
         completedQty, insulationQty, itemCount: items.length, auxCount,
         plannedQty: Number(st.plannedQty) || 0,
         foreman, labor, mpTotal: foreman + labor,
-        hasAutoMp: st.manpowerAutoTotal !== null
+        hasAutoMp: st.manpowerAutoTotal !== null,
+        hasData: hasAnyData || savedStatus[discKey]
       };
     }
 
-    function computeLedgerForDate(targetDate, liveOverride = null) {
+    // Build unified virtual timeline merging IndexedDB records + current live working day
+    function getMergedDayRecords(snapshotDay = null) {
+      if (snapshotDay) return [snapshotDay];
+      const map = new Map();
+      ledgerDays.forEach(d => map.set(d.date, d));
+      // Overlay live currentDate
+      const liveRec = {
+        date: currentDate,
+        isLive: true,
+        disciplines: {
+          duct: buildDisciplineSlot('duct'),
+          chw: buildDisciplineSlot('chw'),
+          plumbing: buildDisciplineSlot('plumbing')
+        }
+      };
+      map.set(currentDate, liveRec);
+      return [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    const SPLIT_OPTIONS_BY_PERIOD = {
+      weekly:    [{ v: 'day', l: '对比拆分：按日 (Daily)' }, { v: 'none', l: '对比拆分：不拆分' }],
+      monthly:   [{ v: 'week', l: '对比拆分：按周 (Weekly)' }, { v: 'day', l: '对比拆分：按日 (Daily)' }, { v: 'none', l: '对比拆分：不拆分' }],
+      quarterly: [{ v: 'month', l: '对比拆分：按月 (Monthly)' }, { v: 'week', l: '对比拆分：按周 (Weekly)' }, { v: 'day', l: '对比拆分：按日 (Daily)' }, { v: 'none', l: '对比拆分：不拆分' }],
+      annual:    [{ v: 'quarter', l: '对比拆分：按季度 (Quarterly)' }, { v: 'month', l: '对比拆分：按月 (Monthly)' }, { v: 'week', l: '对比拆分：按周 (Weekly)' }, { v: 'none', l: '对比拆分：不拆分' }]
+    };
+
+    const GRANULARITY_LABELS = {
+      day:     { cn: '按日对比', en: 'By Day' },
+      week:    { cn: '按周对比', en: 'By Week' },
+      month:   { cn: '按月对比', en: 'By Month' },
+      quarter: { cn: '按季度对比', en: 'By Quarter' },
+      none:    { cn: '不拆分', en: 'Summary Only' }
+    };
+
+    function formatMinMax(vals) {
+      if (!vals || !vals.length) return '0';
+      const mn = Math.min(...vals), mx = Math.max(...vals);
+      return mn === mx ? String(mn) : `${mn}–${mx}`;
+    }
+
+    function calendarDayCount(startIso, endIso) {
+      const s = new Date(startIso + 'T12:00:00');
+      const e = new Date(endIso + 'T12:00:00');
+      return Math.max(1, Math.round((e - s) / 86400000) + 1);
+    }
+
+    // Period Planned = full calendar days in [startIso, endIso]: use saved day's plannedQty if logged, else baseline[k].defaultPlanned
+    function computeFullCalendarPlanned(startIso, endIso, discKey, daysInRange) {
+      const totalDays = calendarDayCount(startIso, endIso);
+      const defPlan = Number(baseline[discKey]?.defaultPlanned) || 0;
+      let loggedCount = 0, loggedPlanSum = 0;
+      daysInRange.forEach(d => {
+        const slot = d.disciplines?.[discKey];
+        if (slot && slot.status === 'saved') {
+          loggedCount++;
+          loggedPlanSum += Number(slot.plannedQty) || defPlan;
+        }
+      });
+      const unloggedDays = Math.max(0, totalDays - loggedCount);
+      return Number(formatCleanNum(loggedPlanSum + unloggedDays * defPlan));
+    }
+
+    function buildSubPeriodBuckets(startDate, endDate, granularity, inRangeDays) {
+      if (!granularity || granularity === 'none') return [];
+      const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const buckets = [];
+      const sDt = new Date(startDate + 'T12:00:00');
+      const eDt = new Date(endDate + 'T12:00:00');
+
+      if (granularity === 'day') {
+        const spanDays = Math.round((eDt - sDt) / 86400000) + 1;
+        if (spanDays <= 14) {
+          for (let cur = new Date(sDt); cur <= eDt; cur.setDate(cur.getDate() + 1)) {
+            const dStr = iso(cur);
+            buckets.push({ key: dStr, label: `${dStr.slice(5)} (${['日','一','二','三','四','五','六'][cur.getDay()]})`, start: dStr, end: dStr, isSingleDay: true });
+          }
+        } else {
+          const loggedDates = [...new Set(inRangeDays.filter(d =>
+            d.disciplines?.duct?.status === 'saved' || d.disciplines?.chw?.status === 'saved' || d.disciplines?.plumbing?.status === 'saved'
+          ).map(d => d.date))].sort();
+          loggedDates.forEach(dStr => {
+            buckets.push({ key: dStr, label: dStr, start: dStr, end: dStr, isSingleDay: true });
+          });
+        }
+      } else if (granularity === 'week') {
+        const cur = new Date(sDt);
+        const dow = cur.getDay() || 7;
+        cur.setDate(cur.getDate() - (dow - 1));
+        while (cur <= eDt) {
+          const wStart = new Date(cur);
+          const wEnd = new Date(cur); wEnd.setDate(wEnd.getDate() + 6);
+          const cs = wStart < sDt ? startDate : iso(wStart);
+          const ce = wEnd > eDt ? endDate : iso(wEnd);
+          const wk = getIsoWeekNumber(wStart);
+          buckets.push({ key: `${wStart.getFullYear()}-W${wk}`, label: `W${String(wk).padStart(2, '0')} (${formatShortDate(cs)}–${formatShortDate(ce)})`, start: cs, end: ce, isSingleDay: false });
+          cur.setDate(cur.getDate() + 7);
+        }
+      } else if (granularity === 'month') {
+        let y = sDt.getFullYear(), m = sDt.getMonth();
+        const ey = eDt.getFullYear(), em = eDt.getMonth();
+        while (y < ey || (y === ey && m <= em)) {
+          const ms = iso(new Date(y, m, 1));
+          const me = iso(new Date(y, m + 1, 0));
+          buckets.push({ key: `${y}-${String(m + 1).padStart(2, '0')}`, label: `${y}-${String(m + 1).padStart(2, '0')}`, start: ms < startDate ? startDate : ms, end: me > endDate ? endDate : me, isSingleDay: false });
+          m++; if (m > 11) { m = 0; y++; }
+        }
+      } else if (granularity === 'quarter') {
+        const y = sDt.getFullYear();
+        for (let q = 1; q <= 4; q++) {
+          const qs = iso(new Date(y, (q - 1) * 3, 1));
+          const qe = iso(new Date(y, q * 3, 0));
+          if (qe >= startDate && qs <= endDate) {
+            buckets.push({ key: `${y}-Q${q}`, label: `${y} Q${q} (${(q - 1) * 3 + 1}–${q * 3}月)`, start: qs < startDate ? startDate : qs, end: qe > endDate ? endDate : qe, isSingleDay: false });
+          }
+        }
+      }
+
+      // Populate STRICTLY SEPARATED per-discipline metrics for each sub-period!
+      return buckets.map(b => {
+        const days = inRangeDays.filter(d => d.date >= b.start && d.date <= b.end);
+        const byDisc = {};
+        ['plumbing', 'duct', 'chw'].forEach(k => {
+          const planned = computeFullCalendarPlanned(b.start, b.end, k, days);
+          let completed = 0, foremanDays = 0, laborDays = 0, activeDays = 0;
+          const fVals = [], lVals = [], tVals = [];
+          days.forEach(d => {
+            const slot = d.disciplines?.[k];
+            if (slot && slot.status === 'saved') {
+              activeDays++;
+              completed += Number(slot.completedQty) || 0;
+              const f = Number(slot.foreman) || 0;
+              const l = Number(slot.labor) || 0;
+              foremanDays += f;
+              laborDays += l;
+              fVals.push(f);
+              lVals.push(l);
+              tVals.push(f + l);
+            }
+          });
+          const manDays = foremanDays + laborDays;
+          const prod = manDays > 0 ? completed / manDays : 0;
+          byDisc[k] = {
+            planned, completed,
+            variance: Number(formatCleanNum(completed - planned)),
+            activeDays,
+            foremanDays, laborDays, manDays,
+            peakHeadcount: tVals.length ? Math.max(...tVals) : 0,
+            foremanRange: b.isSingleDay ? String(foremanDays) : formatMinMax(fVals),
+            laborRange: b.isSingleDay ? String(laborDays) : formatMinMax(lVals),
+            totalRange: b.isSingleDay ? String(manDays) : formatMinMax(tVals),
+            prod
+          };
+        });
+        return { ...b, byDisc };
+      });
+    }
+
+    function computeReportForPeriod(anchorDate, periodType = 'daily', snapshotDay = null) {
+      const bounds = snapshotDay
+        ? getPeriodBounds(snapshotDay.date, 'daily')
+        : getPeriodBounds(anchorDate, periodType);
       const baseDate = baseline.baselineDate || '';
       const discKeys = ['plumbing', 'duct', 'chw'];
       const labels = { plumbing: 'Plumbing Pipe', duct: 'Duct', chw: 'CHW' };
       const mpLabels = { plumbing: 'Plumbing', duct: 'DUCT', chw: 'CHW' };
       const units = { plumbing: 'm', duct: 'm²', chw: 'm' };
 
+      const mergedDays = snapshotDay ? ledgerDays.filter(d => d.date !== snapshotDay.date).concat([snapshotDay]) : getMergedDayRecords();
+      const inRangeDays = mergedDays.filter(d => d.date >= bounds.startDate && d.date <= bounds.endDate);
+      const calendarDays = calendarDayCount(bounds.startDate, bounds.endDate);
+      const activeDayCount = inRangeDays.filter(d =>
+        d.disciplines?.duct?.status === 'saved' || d.disciplines?.chw?.status === 'saved' || d.disciplines?.plumbing?.status === 'saved'
+      ).length;
+
+      const splitGranularity = bounds.periodType === 'daily' ? 'none' : (splitGranularityMap[bounds.periodType] || 'none');
+      const prevBounds = getPreviousPeriodBounds(snapshotDay ? snapshotDay.date : anchorDate, bounds.periodType);
+      const prevRangeDays = mergedDays.filter(d => d.date >= prevBounds.startDate && d.date <= prevBounds.endDate);
+
       const systems = discKeys.map(k => {
         const b = baseline[k];
-        // Sum all archived days strictly AFTER baselineDate and strictly BEFORE targetDate
-        let histIncrement = 0;
-        ledgerDays.forEach(day => {
-          if (day.date < targetDate && (!baseDate || day.date > baseDate)) {
-            const dSlot = day.disciplines?.[k];
-            if (dSlot && dSlot.status === 'saved') {
-              histIncrement += Number(dSlot.completedQty) || 0;
-            }
+        let priorIncrement = 0;
+        mergedDays.forEach(day => {
+          if (day.date < bounds.startDate && (!baseDate || day.date > baseDate)) {
+            const slot = day.disciplines?.[k];
+            if (slot && slot.status === 'saved') priorIncrement += Number(slot.completedQty) || 0;
           }
         });
 
-        let today;
-        if (liveOverride) {
-          const slot = liveOverride.disciplines?.[k];
-          today = slot && slot.status === 'saved'
-            ? { completedQty: Number(slot.completedQty) || 0, insulationQty: Number(slot.insulationQty) || 0, plannedQty: Number(slot.plannedQty) || b.defaultPlanned, foreman: Number(slot.foreman) || 0, labor: Number(slot.labor) || 0, mpTotal: (Number(slot.foreman) || 0) + (Number(slot.labor) || 0) }
-            : { completedQty: 0, insulationQty: 0, plannedQty: b.defaultPlanned, foreman: 0, labor: 0, mpTotal: 0 };
+        let prevPeriodCompleted = 0, prevPeriodDays = 0;
+        prevRangeDays.forEach(day => {
+          const slot = day.disciplines?.[k];
+          if (slot && slot.status === 'saved') {
+            prevPeriodDays++;
+            prevPeriodCompleted += Number(slot.completedQty) || 0;
+          }
+        });
+
+        let periodPlanned = 0, periodCompleted = 0, periodIns = 0;
+        let periodForemanDays = 0, periodLaborDays = 0, periodAux = 0, discActiveDays = 0;
+        let periodIncrementAfterBase = 0;
+        const fVals = [], lVals = [], tVals = [];
+
+        if (bounds.periodType === 'daily') {
+          const dayRec = inRangeDays[0];
+          const slot = dayRec?.disciplines?.[k];
+          if (slot && slot.status === 'saved') {
+            periodPlanned = Number(slot.plannedQty) || 0;
+            periodCompleted = Number(slot.completedQty) || 0;
+            periodIns = Number(slot.insulationQty) || 0;
+            periodForemanDays = Number(slot.foreman) || 0;
+            periodLaborDays = Number(slot.labor) || 0;
+            periodAux = Number(slot.auxCount) || 0;
+            discActiveDays = 1;
+            fVals.push(periodForemanDays);
+            lVals.push(periodLaborDays);
+            tVals.push(periodForemanDays + periodLaborDays);
+          } else {
+            const liveSum = snapshotDay ? { plannedQty: b.defaultPlanned } : summarizeLiveDiscipline(k);
+            periodPlanned = Number(liveSum.plannedQty) || b.defaultPlanned;
+          }
+          if (!baseDate || bounds.startDate > baseDate) periodIncrementAfterBase = periodCompleted;
         } else {
-          today = summarizeLiveDiscipline(k);
+          // Period Planned ALWAYS accumulates across the full calendar period using baseline daily plan!
+          periodPlanned = computeFullCalendarPlanned(bounds.startDate, bounds.endDate, k, inRangeDays);
+          inRangeDays.forEach(day => {
+            const slot = day.disciplines?.[k];
+            if (slot && slot.status === 'saved') {
+              discActiveDays++;
+              periodCompleted += Number(slot.completedQty) || 0;
+              periodIns += Number(slot.insulationQty) || 0;
+              const f = Number(slot.foreman) || 0;
+              const l = Number(slot.labor) || 0;
+              periodForemanDays += f;
+              periodLaborDays += l;
+              fVals.push(f);
+              lVals.push(l);
+              tVals.push(f + l);
+              periodAux += Number(slot.auxCount) || 0;
+              if (!baseDate || day.date > baseDate) periodIncrementAfterBase += Number(slot.completedQty) || 0;
+            }
+          });
         }
 
-        const prevCum = (Number(b.baselineCum) || 0) + histIncrement;
-        const cumQty = prevCum + today.completedQty;
+        const prevCum = (Number(b.baselineCum) || 0) + priorIncrement;
+        const cumQty = prevCum + periodIncrementAfterBase;
         const totalQty = Number(b.totalQty) || 0;
         const pct = totalQty > 0 ? (cumQty / totalQty) * 100 : 0;
-        const prod = today.mpTotal > 0 ? today.completedQty / today.mpTotal : 0;
+        const planAchPct = periodPlanned > 0 ? (periodCompleted / periodPlanned) * 100 : null;
+        const mpTotalDays = periodForemanDays + periodLaborDays;
+        const prod = mpTotalDays > 0 ? periodCompleted / mpTotalDays : 0;
 
         return {
           key: k, label: labels[k], mpLabel: mpLabels[k], unit: units[k],
-          totalQty, baselineCum: Number(b.baselineCum) || 0, histIncrement,
-          prevCum, plannedQty: today.plannedQty, completed: today.completedQty,
-          insulation: today.insulationQty, cumQty, pct,
-          foreman: today.foreman, labor: today.labor, mpTotal: today.mpTotal, prod
+          totalQty, baselineCum: Number(b.baselineCum) || 0, histIncrement: priorIncrement,
+          prevCum, plannedQty: periodPlanned, completed: periodCompleted,
+          prevPeriodCompleted, prevPeriodDays, planAchPct,
+          insulation: periodIns, cumQty, pct, auxCount: periodAux,
+          foreman: periodForemanDays,
+          labor: periodLaborDays,
+          mpTotal: mpTotalDays,
+          variance: Number(formatCleanNum(periodCompleted - periodPlanned)),
+          peakHeadcount: tVals.length ? Math.max(...tVals) : 0,
+          foremanRange: formatMinMax(fVals),
+          laborRange: formatMinMax(lVals),
+          totalRange: formatMinMax(tVals),
+          foremanMin: fVals.length ? Math.min(...fVals) : 0,
+          foremanMax: fVals.length ? Math.max(...fVals) : 0,
+          laborMin: lVals.length ? Math.min(...lVals) : 0,
+          laborMax: lVals.length ? Math.max(...lVals) : 0,
+          manDaysTotal: mpTotalDays, activeDays: discActiveDays, prod
         };
       });
 
+      const subPeriods = buildSubPeriodBuckets(bounds.startDate, bounds.endDate, splitGranularity, inRangeDays);
+
       return {
-        date: targetDate,
-        title: `Daily Progress Report MEP ${formatTitleDate(targetDate)}`,
+        ...bounds,
+        calendarDays,
+        splitGranularity,
+        activeDayCount,
+        inRangeDays,
+        subPeriods,
         systems
       };
     }
 
-    function buildUnifiedLzGroups(snapshotDay = null) {
-      const groups = [];
-      const addDuct = (items) => {
-        const map = new Map();
-        items.forEach(e => {
-          const key = `${e.level}|||${e.group}`;
+    function buildUnifiedLzGroupsForPeriod(periodReport) {
+      const map = new Map();
+      const addDuct = items => {
+        (items || []).forEach(e => {
+          const key = `duct|||${e.level}|||${e.group}`;
           if (!map.has(key)) map.set(key, { disc: 'duct', discLabel: 'Duct', unit: 'm²', level: e.level, zone: e.group, install: 0, ins: 0, extras: [] });
           const g = map.get(key);
           g.install += Number(e.area) || 0;
           g.ins += Number(e.ins) || 0;
           if (e.kind === 'vcd') g.extras.push(`VCD ${e.spec}×${e.qty}`);
         });
-        groups.push(...map.values());
       };
       const addPipe = (disc, discLabel, items) => {
-        const map = new Map();
-        items.forEach(e => {
-          const key = `${e.level}|||${e.zone}`;
+        (items || []).forEach(e => {
+          const key = `${disc}|||${e.level}|||${e.zone}`;
           if (!map.has(key)) map.set(key, { disc, discLabel, unit: 'm', level: e.level, zone: e.zone, install: 0, ins: 0, dns: new Set(), auxList: [] });
           const g = map.get(key);
           g.install += Number(e.lengthM) || 0;
@@ -2669,29 +3457,465 @@ Total Insulation - 25 Mtr`;
           if (e.dnLabel) g.dns.add(e.dnLabel);
           if (Number(e.auxQty) > 0) g.auxList.push(`${workTypeEn(e.workType)} ${e.auxQty} ${e.auxUnit}`);
         });
-        [...map.values()].forEach(g => {
-          const extras = [];
-          if (g.dns.size) extras.push([...g.dns].join(', '));
-          if (g.auxList.length) extras.push(g.auxList.join('; '));
-          groups.push({ disc: g.disc, discLabel: g.discLabel, unit: g.unit, level: g.level, zone: g.zone, install: g.install, ins: g.ins, extras });
-        });
       };
 
-      if (snapshotDay) {
-        addDuct(snapshotDay.disciplines?.duct?.items || []);
-        addPipe('chw', 'CHW', snapshotDay.disciplines?.chw?.items || []);
-        addPipe('plumbing', 'Plumbing', snapshotDay.disciplines?.plumbing?.items || []);
-      } else {
-        addDuct(getEffectiveDuctItems());
-        addPipe('chw', 'CHW', workState.chw.items || []);
-        addPipe('plumbing', 'Plumbing', workState.plumbing.items || []);
-      }
+      (periodReport.inRangeDays || []).forEach(day => {
+        addDuct(day.disciplines?.duct?.items || []);
+        addPipe('chw', 'CHW', day.disciplines?.chw?.items || []);
+        addPipe('plumbing', 'Plumbing', day.disciplines?.plumbing?.items || []);
+      });
 
-      return groups.sort((a, b) => a.disc.localeCompare(b.disc) || a.level.localeCompare(b.level, undefined, { numeric: true }) || a.zone.localeCompare(b.zone, undefined, { numeric: true }));
+      return [...map.values()].map(g => {
+        if (g.dns) {
+          const extras = [];
+          if (g.dns.size) extras.push([...g.dns].join(', '));
+          if (g.auxList.length) extras.push(g.auxList.slice(0, 4).join('; ') + (g.auxList.length > 4 ? ` (+${g.auxList.length - 4})` : ''));
+          return { disc: g.disc, discLabel: g.discLabel, unit: g.unit, level: g.level, zone: g.zone, install: g.install, ins: g.ins, extras };
+        }
+        return g;
+      }).sort((a, b) => a.disc.localeCompare(b.disc) || a.level.localeCompare(b.level, undefined, { numeric: true }) || a.zone.localeCompare(b.zone, undefined, { numeric: true }));
+    }
+
+    function buildUnifiedLzGroups(snapshotDay = null) {
+      if (snapshotDay) {
+        return buildUnifiedLzGroupsForPeriod({ inRangeDays: [snapshotDay] });
+      }
+      const rep = computeReportForPeriod(currentDate, activePeriod);
+      return buildUnifiedLzGroupsForPeriod(rep);
     }
 
     // =========================================================================
-    // 8. SAVE / LOAD SINGLE-DAY MASTER RECORD & INDEPENDENT DRAWERS
+    // 8. AI ENGINEERING ANALYTICS ENGINE (Local Deterministic + Optional LLM)
+    // =========================================================================
+    function computeAiAnalytics(rep) {
+      const merged = getMergedDayRecords();
+      const histStats = {};
+      ['plumbing', 'duct', 'chw'].forEach(k => {
+        let sumComp = 0, sumMp = 0, days = 0;
+        merged.forEach(d => {
+          const slot = d.disciplines?.[k];
+          if (slot && slot.status === 'saved') {
+            days++;
+            sumComp += Number(slot.completedQty) || 0;
+            sumMp += (Number(slot.foreman) || 0) + (Number(slot.labor) || 0);
+          }
+        });
+        histStats[k] = {
+          days,
+          avgDailyOutput: days > 0 ? sumComp / days : 0,
+          avgProductivity: sumMp > 0 ? sumComp / sumMp : 0
+        };
+      });
+
+      const alerts = [];
+      const cards = rep.systems.map(s => {
+        const hasActivity = s.activeDays > 0 || s.completed > 0 || s.manDaysTotal > 0;
+        const ratio = s.plannedQty > 0 ? (s.completed / s.plannedQty) * 100 : (s.completed > 0 ? 100 : 0);
+        const variance = s.completed - s.plannedQty;
+        const h = histStats[s.key];
+
+        let status = 'idle', statusCn = '本期未录', statusEn = 'Not Logged';
+        if (hasActivity) {
+          if (s.plannedQty <= 0 && s.completed > 0) { status = 'good'; statusCn = '已产出'; statusEn = 'Active'; }
+          else if (ratio >= 95) { status = 'good'; statusCn = '达标'; statusEn = 'On Track'; }
+          else if (ratio >= 75) { status = 'warn'; statusCn = '轻微滞后'; statusEn = 'Watch'; }
+          else { status = 'risk'; statusCn = '明显滞后'; statusEn = 'Behind'; }
+        }
+
+        if (s.manDaysTotal > 0 && s.completed === 0) {
+          alerts.push({
+            level: 'risk',
+            zh: `【窝工/非计量预警】${s.label} 本期投入 ${s.manDaysTotal} ${rep.periodType === 'daily' ? '人' : '人·天'}，但主计量完成为 0 ${s.unit}${s.auxCount > 0 ? `（含 ${s.auxCount} 项支架/套丝等辅项）` : ''}，请核查是否待料或工作面受阻。`,
+            en: `[Productivity Alert] ${s.label} logged ${s.manDaysTotal} ${rep.periodType === 'daily' ? 'pax' : 'man-days'} with 0 ${s.unit} primary output${s.auxCount > 0 ? ` (${s.auxCount} aux tasks)` : ''}; verify material/workfront readiness.`
+          });
+        } else if (hasActivity && status === 'risk' && s.plannedQty > 0) {
+          alerts.push({
+            level: 'warn',
+            zh: `【进度滞后】${s.label} 本期（${s.activeDays} 天记录）计划达成率 ${ratio.toFixed(1)}%（欠产 ${formatCleanNum(Math.abs(variance))} ${s.unit}），建议复核工作面与班组配置。`,
+            en: `[Schedule Slip] ${s.label} (${s.activeDays} logged day(s)) achieved ${ratio.toFixed(1)}% of plan (shortfall ${formatCleanNum(Math.abs(variance))} ${s.unit}); review workfront & crew allocation.`
+          });
+        }
+
+        if (hasActivity && h.avgProductivity > 0 && s.prod > 0 && s.prod < h.avgProductivity * 0.75) {
+          alerts.push({
+            level: 'warn',
+            zh: `【工效下滑】${s.label} 本期人均工效 ${s.prod.toFixed(1)}，低于历史均值 ${h.avgProductivity.toFixed(1)}（下降 ${((1 - s.prod / h.avgProductivity) * 100).toFixed(0)}%）。`,
+            en: `[Efficiency Drop] ${s.label} productivity at ${s.prod.toFixed(1)} vs historical avg ${h.avgProductivity.toFixed(1)}.`
+          });
+        }
+
+        return {
+          ...s, hasActivity, ratio, variance,
+          histAvgProd: h.avgProductivity,
+          status, statusCn, statusEn
+        };
+      });
+
+      // Per-discipline manpower & output fluctuation analysis (strictly separated by discipline!)
+      const discTrendsZh = [], discTrendsEn = [];
+      if (rep.periodType !== 'daily' && rep.subPeriods && rep.subPeriods.length > 0) {
+        rep.systems.forEach(s => {
+          const subs = rep.subPeriods.filter(b => b.byDisc[s.key].activeDays > 0);
+          if (!subs.length) return;
+          const outputs = subs.map(b => b.byDisc[s.key].completed);
+          const maxOut = Math.max(...outputs), minOut = Math.min(...outputs);
+          const peakSub = subs[outputs.indexOf(maxOut)].label;
+          const idleDays = rep.calendarDays - s.activeDays;
+          const diagZh = s.variance < 0 && idleDays > 0
+            ? `有 ${idleDays} 天无施工记录，是欠产主因`
+            : (s.variance < 0 ? `出勤充足但工效偏低（${s.prod.toFixed(1)}），需核查待料或工作面` : `超额完成计划，高产期在 ${peakSub}`);
+          const diagEn = s.variance < 0 && idleDays > 0
+            ? `${idleDays} non-working day(s) drove the shortfall`
+            : (s.variance < 0 ? `low productivity (${s.prod.toFixed(1)}) despite attendance — check materials/workfront` : `ahead of plan, peak output at ${peakSub}`);
+          const zhItem = `【${s.label}】施工 ${s.activeDays}/${rep.calendarDays} 天，累计 ${s.manDaysTotal} 工日（峰值 ${s.peakHeadcount} 人），总偏差 ${s.variance >= 0 ? '+' : ''}${formatCleanNum(s.variance)} ${s.unit}；${diagZh}。`;
+          const enItem = `[${s.label}] Active ${s.activeDays}/${rep.calendarDays}d, ${s.manDaysTotal} man-days (peak ${s.peakHeadcount}), variance ${s.variance >= 0 ? '+' : ''}${formatCleanNum(s.variance)} ${s.unit}; ${diagEn}.`;
+          discTrendsZh.push(zhItem);
+          discTrendsEn.push(enItem);
+          alerts.push({ level: s.variance < 0 ? 'warn' : 'good', zh: zhItem, en: enItem });
+        });
+      }
+      const comparisonZh = discTrendsZh.join('\n');
+      const comparisonEn = discTrendsEn.join('\n');
+
+      if (!alerts.length) {
+        const hasAny = cards.some(c => c.completed > 0);
+        alerts.push(hasAny
+          ? { level: 'good', zh: '【整体健康】三专业本期进度与工效均处于正常区间，无明显窝工或计划偏差预警。', en: '[Healthy] All MEP disciplines are tracking within normal plan & productivity bands.' }
+          : { level: 'idle', zh: '【提示】当前统计区间暂无已录入的施工产出数据，录入或载入演示账本后将自动生成 AI 诊断。', en: '[Info] No recorded production data in this period yet. Add entries or load demo data to activate AI diagnostics.' }
+        );
+      }
+
+      const pMeta = PERIOD_META[rep.periodType];
+      const totalManDays = cards.reduce((sum, c) => sum + c.manDaysTotal, 0);
+
+      const zhLines = [
+        `【MEP ${pMeta.cn} AI 进度摘要 · ${rep.rangeLabel}】`,
+        ...cards.map(c => {
+          const planStr = c.plannedQty > 0 ? `完成 ${formatCleanNum(c.completed)}/${formatCleanNum(c.plannedQty)} ${c.unit}（达成 ${c.ratio.toFixed(1)}%，累计 ${c.pct.toFixed(2)}%）` : `本期未录（累计 ${c.pct.toFixed(2)}%）`;
+          return `- ${c.label}：${planStr}，人均工效 ${c.prod.toFixed(1)}`;
+        }),
+        `- 合计人力投入：${totalManDays} ${rep.periodType === 'daily' ? '人' : '人·天'} | 统计覆盖 ${rep.activeDayCount} 天记录`,
+        ...(comparisonZh ? [`- ${comparisonZh}`] : []),
+        `- 关键研判：${alerts[0].zh}`
+      ];
+
+      const enLines = [
+        `[MEP ${pMeta.en} Progress AI Brief | ${rep.rangeLabel}]`,
+        ...cards.map(c => {
+          const planStr = c.plannedQty > 0 ? `${formatCleanNum(c.completed)}/${formatCleanNum(c.plannedQty)} ${c.unit} (${c.ratio.toFixed(1)}% of plan, CUM ${c.pct.toFixed(2)}%)` : `Not logged (CUM ${c.pct.toFixed(2)}%)`;
+          return `- ${c.label}: ${planStr}, Productivity ${c.prod.toFixed(1)}`;
+        }),
+        `- Total Manpower: ${totalManDays} ${rep.periodType === 'daily' ? 'pax' : 'man-days'} across ${rep.activeDayCount} logged day(s)`,
+        ...(comparisonEn ? [`- ${comparisonEn}`] : []),
+        `- Key Insight: ${alerts[0].en}`
+      ];
+
+      return { cards, alerts, comparisonZh, comparisonEn, summaryZh: zhLines.join('\n'), summaryEn: enLines.join('\n') };
+    }
+
+    async function runOptionalLlmAnalysis() {
+      const ai = feishuCfg.ai || {};
+      const out = $('#aiLlmOutput');
+      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const analytics = computeAiAnalytics(rep);
+
+      if (!ai.baseUrl || !ai.apiKey) {
+        out.classList.add('visible');
+        out.textContent = '尚未配置外部大模型 API，当前已使用内置离线工程算法完成诊断。\n如需调用 DeepSeek / 豆包 / OpenAI 生成深度文字分析，请点击右上角「飞书自动化 & AI设置 → AI 大模型 API」填入接口地址与 Key。';
+        showToast('未配置外部大模型 API，已保留本地算法结果');
+        return;
+      }
+
+      out.classList.add('visible');
+      out.textContent = '正在调用大模型生成深度工程诊断，请稍候…';
+      try {
+        const prompt = `你是资深国际工程 MEP 项目控制与进度分析专家。请根据以下结构化数据给出简明、硬核的工程诊断（不超过 220 字，分 3 点：核心偏差、瓶颈归因、下阶段纠偏动作，不要空话）：\n项目背景：${ai.projectContext || 'MEP 机电工程'}\n报表标题：${rep.title}\n${analytics.summaryZh}\n预警项：${analytics.alerts.map(a => a.zh).join('；')}`;
+        const res = await fetch(ai.baseUrl.trim(), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${ai.apiKey.trim()}`
+          },
+          body: JSON.stringify({
+            model: ai.model || 'deepseek-chat',
+            messages: [
+              { role: 'system', content: '你是一名国际大型项目 MEP 进度控制专家，输出简洁、数据驱动的中文工程诊断。' },
+              { role: 'user', content: prompt }
+            ],
+            temperature: 0.3
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const text = data.choices?.[0]?.message?.content?.trim();
+        if (!text) throw new Error('返回内容为空');
+        out.textContent = `【大模型深度研判】\n${text}`;
+        showToast('AI 深度研判生成完成');
+      } catch (err) {
+        out.textContent = `调用外部大模型失败（${err.message || '网络或接口限制'}）。本地工程算法诊断仍可正常使用与推送。`;
+        showToast('大模型调用失败，请检查接口地址与 Key');
+      }
+    }
+
+    // =========================================================================
+    // 9. FEISHU AUTOMATION WEBHOOK PAYLOAD & PUSH (Scheme A)
+    // =========================================================================
+    function buildFeishuInteractiveCard(rep, analytics, lang = 'bilingual', extraNote = '') {
+      const pMeta = PERIOD_META[rep.periodType];
+      const isDaily = rep.periodType === 'daily';
+      const llmText = $('#aiLlmOutput').classList.contains('visible') ? $('#aiLlmOutput').textContent.trim() : '';
+      const aiBody = lang === 'en' ? analytics.summaryEn : (analytics.summaryZh + (llmText ? `\n\n${llmText}` : ''));
+
+      const progressCols = isDaily
+        ? [
+            { name: 'system', display_name: 'System (Unit)', data_type: 'text', width: 'auto' },
+            { name: 'total', display_name: 'Total QTY.', data_type: 'text', horizontal_align: 'right' },
+            { name: 'planned', display_name: 'Planned', data_type: 'text', horizontal_align: 'right' },
+            { name: 'completed', display_name: 'Completed', data_type: 'text', horizontal_align: 'right' },
+            { name: 'cum', display_name: 'CUM. QTY.', data_type: 'text', horizontal_align: 'right' },
+            { name: 'pct', display_name: '% Complete', data_type: 'text', horizontal_align: 'right' }
+          ]
+        : [
+            { name: 'system', display_name: 'System (Unit)', data_type: 'text', width: 'auto' },
+            { name: 'planned', display_name: 'Period Plan', data_type: 'text', horizontal_align: 'right' },
+            { name: 'completed', display_name: 'Period Done', data_type: 'text', horizontal_align: 'right' },
+            { name: 'variance', display_name: 'Variance', data_type: 'text', horizontal_align: 'right' },
+            { name: 'cum', display_name: 'CUM. QTY.', data_type: 'text', horizontal_align: 'right' },
+            { name: 'pct', display_name: '% Complete', data_type: 'text', horizontal_align: 'right' }
+          ];
+
+      const progressRows = rep.systems.map(s => ({
+        system: `${s.label} (${s.unit})`,
+        total: formatCleanNum(s.totalQty),
+        planned: formatCleanNum(s.plannedQty),
+        completed: formatCleanNum(s.completed),
+        variance: `${s.variance >= 0 ? '+' : ''}${formatCleanNum(s.variance)}`,
+        cum: formatCleanNum(s.cumQty),
+        pct: `${s.pct.toFixed(2)}%`
+      }));
+
+      const mpCols = isDaily
+        ? [
+            { name: 'sys', display_name: 'Mech. System', data_type: 'text', width: 'auto' },
+            { name: 'foreman', display_name: 'Foreman', data_type: 'text', horizontal_align: 'right' },
+            { name: 'labor', display_name: 'Labor', data_type: 'text', horizontal_align: 'right' },
+            { name: 'total', display_name: 'Total', data_type: 'text', horizontal_align: 'right' },
+            { name: 'prod', display_name: 'Actual Productivity', data_type: 'text', horizontal_align: 'right' }
+          ]
+        : [
+            { name: 'sys', display_name: 'Mech. System', data_type: 'text', width: 'auto' },
+            { name: 'days', display_name: 'Work Days', data_type: 'text', horizontal_align: 'right' },
+            { name: 'foreman', display_name: 'Foreman Man-days', data_type: 'text', horizontal_align: 'right' },
+            { name: 'labor', display_name: 'Labor Man-days', data_type: 'text', horizontal_align: 'right' },
+            { name: 'man_days', display_name: 'Total Man-days', data_type: 'text', horizontal_align: 'right' },
+            { name: 'peak', display_name: 'Max Daily Staff', data_type: 'text', horizontal_align: 'right' },
+            { name: 'prod', display_name: 'Productivity', data_type: 'text', horizontal_align: 'right' }
+          ];
+      const mpRows = rep.systems.map(s => ({
+        sys: s.mpLabel,
+        days: `${s.activeDays}/${rep.calendarDays}`,
+        foreman: String(s.foreman),
+        labor: String(s.labor),
+        total: String(s.mpTotal),
+        man_days: String(s.manDaysTotal),
+        peak: String(s.peakHeadcount),
+        prod: s.prod.toFixed(1)
+      }));
+
+      const elements = [];
+      if (extraNote) {
+        elements.push({ tag: 'markdown', content: `**📌 批注提醒：**${extraNote}` });
+      }
+      elements.push({
+        tag: 'table',
+        page_size: 6,
+        row_height: 'low',
+        header_style: { text_align: 'center', background_style: 'grey', bold: true },
+        columns: progressCols,
+        rows: progressRows
+      });
+
+      if (!isDaily && rep.subPeriods && rep.subPeriods.length > 0) {
+        const gLbl = GRANULARITY_LABELS[rep.splitGranularity]?.cn || '分期对比';
+        const isDaySplit = rep.splitGranularity === 'day';
+        rep.systems.forEach(sys => {
+          elements.push({ tag: 'markdown', content: `**${sys.label} (${sys.unit}) · ${gLbl}明细**` });
+          elements.push({
+            tag: 'table',
+            page_size: 15,
+            row_height: 'low',
+            header_style: { text_align: 'center', background_style: 'grey', bold: true },
+            columns: [
+              { name: 'sub', display_name: isDaySplit ? 'Date' : 'Sub-Period', data_type: 'text', width: 'auto' },
+              { name: 'plan', display_name: 'Planned', data_type: 'text', horizontal_align: 'right' },
+              { name: 'done', display_name: 'Completed', data_type: 'text', horizontal_align: 'right' },
+              { name: 'variance', display_name: 'Variance', data_type: 'text', horizontal_align: 'right' },
+              { name: 'foreman', display_name: isDaySplit ? 'Foreman' : 'Foreman MD', data_type: 'text', horizontal_align: 'right' },
+              { name: 'labor', display_name: isDaySplit ? 'Labor' : 'Labor MD', data_type: 'text', horizontal_align: 'right' },
+              { name: 'prod', display_name: 'Productivity', data_type: 'text', horizontal_align: 'right' }
+            ],
+            rows: rep.subPeriods.map(b => {
+              const d = b.byDisc[sys.key];
+              return {
+                sub: b.label,
+                plan: formatCleanNum(d.planned),
+                done: formatCleanNum(d.completed),
+                variance: `${d.variance >= 0 ? '+' : ''}${formatCleanNum(d.variance)}`,
+                foreman: String(d.foremanDays),
+                labor: String(d.laborDays),
+                prod: d.prod.toFixed(1)
+              };
+            })
+          });
+        });
+      }
+
+      elements.push({
+        tag: 'table',
+        page_size: 5,
+        row_height: 'low',
+        header_style: { text_align: 'center', background_style: 'grey', bold: true },
+        columns: mpCols,
+        rows: mpRows
+      });
+
+      elements.push({ tag: 'hr' });
+      elements.push({ tag: 'markdown', content: aiBody });
+
+      return {
+        schema: '2.0',
+        config: { wide_screen_mode: true },
+        header: {
+          template: 'blue',
+          title: { tag: 'plain_text', content: rep.title },
+          subtitle: { tag: 'plain_text', content: `MEP ${pMeta.cn} · ${rep.rangeLabel}` }
+        },
+        body: { elements }
+      };
+    }
+
+    function buildFeishuPayload(route, lang = 'bilingual', extraNote = '') {
+      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const analytics = computeAiAnalytics(rep);
+      const pMeta = PERIOD_META[rep.periodType];
+      const byKey = Object.fromEntries(rep.systems.map(s => [s.key, s]));
+      const llmText = $('#aiLlmOutput').classList.contains('visible') ? $('#aiLlmOutput').textContent.trim() : '';
+      const feishuCard = buildFeishuInteractiveCard(rep, analytics, lang, extraNote);
+
+      return {
+        schema: 'mep_dpr_feishu_v4_1',
+        pushed_at: new Date().toISOString(),
+        period_type: rep.periodType,
+        period_cn: pMeta.cn,
+        period_en: pMeta.en,
+        split_granularity: rep.splitGranularity,
+        title: rep.title,
+        date_range: rep.rangeLabel,
+        start_date: rep.startDate,
+        end_date: rep.endDate,
+        active_days: rep.activeDayCount,
+        target_name: route?.name || '未指定路由',
+        target_type: route?.targetType || 'group',
+        target_note: route?.targetNote || '',
+        extra_note: extraNote || '',
+        // Flat fields for direct 1-click Feishu Bitable field mapping
+        plumbing_total: byKey.plumbing.totalQty,
+        plumbing_planned: Number(formatCleanNum(byKey.plumbing.plannedQty)),
+        plumbing_completed: Number(formatCleanNum(byKey.plumbing.completed)),
+        plumbing_cum: Number(formatCleanNum(byKey.plumbing.cumQty)),
+        plumbing_pct: Number(byKey.plumbing.pct.toFixed(2)),
+        plumbing_mp: byKey.plumbing.mpTotal,
+        plumbing_prod: Number(byKey.plumbing.prod.toFixed(1)),
+        duct_total: byKey.duct.totalQty,
+        duct_planned: Number(formatCleanNum(byKey.duct.plannedQty)),
+        duct_completed: Number(formatCleanNum(byKey.duct.completed)),
+        duct_cum: Number(formatCleanNum(byKey.duct.cumQty)),
+        duct_pct: Number(byKey.duct.pct.toFixed(2)),
+        duct_mp: byKey.duct.mpTotal,
+        duct_prod: Number(byKey.duct.prod.toFixed(1)),
+        chw_total: byKey.chw.totalQty,
+        chw_planned: Number(formatCleanNum(byKey.chw.plannedQty)),
+        chw_completed: Number(formatCleanNum(byKey.chw.completed)),
+        chw_cum: Number(formatCleanNum(byKey.chw.cumQty)),
+        chw_pct: Number(byKey.chw.pct.toFixed(2)),
+        chw_mp: byKey.chw.mpTotal,
+        chw_prod: Number(byKey.chw.prod.toFixed(1)),
+        total_manpower: rep.systems.reduce((s, r) => s + r.mpTotal, 0),
+        sub_periods: rep.subPeriods.map(b => ({
+          label: b.label,
+          plumbing: { planned: b.byDisc.plumbing.planned, completed: Number(formatCleanNum(b.byDisc.plumbing.completed)), foreman: b.byDisc.plumbing.foremanRange, labor: b.byDisc.plumbing.laborRange, man_days: b.byDisc.plumbing.manDays },
+          duct: { planned: b.byDisc.duct.planned, completed: Number(formatCleanNum(b.byDisc.duct.completed)), foreman: b.byDisc.duct.foremanRange, labor: b.byDisc.duct.laborRange, man_days: b.byDisc.duct.manDays },
+          chw: { planned: b.byDisc.chw.planned, completed: Number(formatCleanNum(b.byDisc.chw.completed)), foreman: b.byDisc.chw.foremanRange, labor: b.byDisc.chw.laborRange, man_days: b.byDisc.chw.manDays }
+        })),
+        ai_summary_zh: analytics.summaryZh,
+        ai_summary_en: analytics.summaryEn,
+        ai_llm_insight: llmText,
+        // Native Feishu Card JSON 2.0 (renders clean structured tables inside Feishu chat!)
+        feishu_card: feishuCard
+      };
+    }
+
+    function recordPushLog(periodCn, routeName, statusText) {
+      pushLogs.unshift({
+        time: new Date().toLocaleString('zh-CN', { hour12: false }),
+        period: periodCn,
+        route: routeName,
+        status: statusText
+      });
+      pushLogs = pushLogs.slice(0, 30);
+      try { localStorage.setItem('mepV40_pushLogs', JSON.stringify(pushLogs)); } catch {}
+    }
+
+    async function executeFeishuPush(isSimulation = false) {
+      const routeId = $('#pushRouteSelect').value;
+      const route = feishuCfg.routes.find(r => r.id === routeId) || feishuCfg.routes[0];
+      const lang = $('#pushLangSelect').value;
+      const extraNote = $('#pushExtraNote').value.trim();
+      const payload = buildFeishuPayload(route, lang, extraNote);
+
+      if (isSimulation) {
+        recordPushLog(payload.period_cn, `${route?.name || '默认路由'} (模拟)`, '模拟通过 ✓');
+        showToast(`模拟推送成功：${payload.period_cn} 数据包已校验通过`);
+        return;
+      }
+
+      const url = (route?.webhookUrl || '').trim();
+      if (!url || !/^https:\/\//i.test(url)) {
+        showToast('请先在「飞书自动化设置」中为该路由填写 https:// Webhook 链接');
+        return;
+      }
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        recordPushLog(payload.period_cn, route.name, '推送成功 ✓');
+        $('#pushModal').classList.remove('open');
+        showToast(`已成功推送【${payload.period_cn}】到飞书：${route.name}`);
+      } catch (err) {
+        // Fallback: send via no-cors for Feishu Flow webhooks that accept JSON without CORS response headers
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          recordPushLog(payload.period_cn, route.name, '已发送 (请到飞书核验)');
+          $('#pushModal').classList.remove('open');
+          showToast(`请求已发往飞书 Webhook，请在飞书群/多维表格查收`);
+        } catch (err2) {
+          recordPushLog(payload.period_cn, route.name, `失败: ${err2.message || '网络异常'}`);
+          showToast('推送失败，请检查 Webhook 链接或点击「复制飞书播报文本」手动转发');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 10. SAVE / LOAD SINGLE-DAY MASTER RECORD & INDEPENDENT DRAWERS
     // =========================================================================
     function buildDisciplineSlot(discKey) {
       const sum = summarizeLiveDiscipline(discKey);
@@ -2740,7 +3964,6 @@ Total Insulation - 25 Mtr`;
         ? JSON.parse(JSON.stringify(existing))
         : { date: currentDate, updatedAt: new Date().toISOString(), note: workState.note || '', disciplines: { duct: { status: 'empty' }, chw: { status: 'empty' }, plumbing: { status: 'empty' } } };
 
-      // ONLY overwrite the target discipline drawer! The other two remain untouched.
       dayRecord.disciplines[discKey] = buildDisciplineSlot(discKey);
       dayRecord.updatedAt = new Date().toISOString();
       dayRecord.note = workState.note || dayRecord.note || '';
@@ -2785,7 +4008,6 @@ Total Insulation - 25 Mtr`;
       const rec = ledgerDays.find(d => d.date === currentDate);
       workState.note = rec?.note || '';
 
-      // Load Duct drawer
       const dSlot = rec?.disciplines?.duct;
       if (dSlot && dSlot.status === 'saved') {
         workState.duct.sourceText = dSlot.sourceText || '';
@@ -2808,7 +4030,6 @@ Total Insulation - 25 Mtr`;
       $('#ductManualLabor').value = workState.duct.manualLabor;
       workState.duct.parsed = parseDuctReport(workState.duct.sourceText, getDuctSettings());
 
-      // Load CHW & Plumbing drawers
       ['chw', 'plumbing'].forEach(k => {
         const slot = rec?.disciplines?.[k];
         const pref = k === 'chw' ? 'chw' : 'plumb';
@@ -2849,7 +4070,7 @@ Total Insulation - 25 Mtr`;
       if (!newDate || newDate === currentDate) return;
       const dirtyList = Object.entries(dirtyFlags).filter(([, v]) => v).map(([k]) => ({ duct: '风管', chw: '冷冻水', plumbing: '给排水' }[k]));
       if (dirtyList.length) {
-        $('#globalDate').value = currentDate; // keep visual until confirmed
+        $('#globalDate').value = currentDate;
         openConfirmModal(
           '当前日期有未保存修改',
           `${currentDate} 的【${dirtyList.join('、')}】有未保存修改，是否先保存再切换到 ${newDate}？`,
@@ -2865,7 +4086,7 @@ Total Insulation - 25 Mtr`;
     }
 
     // =========================================================================
-    // 9. RENDERING ENGINE (Status Lamps, KPIs, DPR, Text Report, Matrix, Details, History)
+    // 11. RENDERING ENGINE
     // =========================================================================
     function renderStatusLamps() {
       const cfg = [
@@ -2892,59 +4113,205 @@ Total Insulation - 25 Mtr`;
       return `<td class="pct-cell">${barW > 0 ? `<div class="pct-bar" style="width:${barW.toFixed(2)}%"></div>` : ''}<span class="pct-val">${pctStr}</span></td>`;
     }
 
-    function buildDprTableHtml(inline = false, snapshotDay = null) {
-      const ledger = computeLedgerForDate(snapshotDay ? snapshotDay.date : currentDate, snapshotDay);
+    function buildDprTableHtml(inline = false, snapshotDay = null, withFormulas = false) {
+      const ledger = computeReportForPeriod(snapshotDay ? snapshotDay.date : currentDate, snapshotDay ? 'daily' : activePeriod, snapshotDay);
+      const isDaily = ledger.periodType === 'daily';
       const mode = $('#dprMode').value;
       const showIns = $('#showInsRows').checked;
-      const lzGroups = buildUnifiedLzGroups(snapshotDay);
+      const lzGroups = buildUnifiedLzGroupsForPeriod(ledger);
 
       const sBase = 'border:1px solid #000000;text-align:center;vertical-align:middle;padding:5px 6px;font-family:\'Times New Roman\',SimSun,serif;font-size:14px;color:#000000;';
-      const sTitle = sBase + 'background-color:#E2EFDA;font-size:19px;font-weight:bold;padding:7px 10px;';
+      const sTitle = sBase + 'background-color:#E2EFDA;font-size:18px;font-weight:bold;padding:7px 10px;';
       const sSub = sBase + 'background-color:#E2EFDA;font-size:13.5px;font-weight:bold;padding:4px 8px;';
       const sHdr = sBase + 'background-color:#D9E1F2;';
       const sData = sBase + 'background-color:#ffffff;';
+      const sTot = sBase + 'background-color:#F2F6FC;font-weight:bold;';
       const sDiv = 'border:1px solid #000000;background-color:#C6E0B4;height:11px;padding:0;';
       const td = (cls, style, content, extra = '') => inline ? `<td style="${style}" ${extra}>${content}</td>` : `<td class="${cls}" ${extra}>${content}</td>`;
+      const fTd = (cls, style, displayVal, formula, numFmt = '', extra = '') => {
+        if (inline && withFormulas && formula) {
+          const fmtStyle = numFmt ? `mso-number-format:'${numFmt}';` : '';
+          return `<td style="${style}${fmtStyle}" x:fmla="${formula}" ${extra}>${formula}</td>`;
+        }
+        return td(cls, style, displayVal, extra);
+      };
+
+      let rowNum = 0; // 1-based Excel row tracker
+      const sysRowMap = {};
 
       let html = inline
         ? `<tr><td colspan="7" style="${sTitle}">${esc(ledger.title)}</td></tr>`
         : `<tr class="dpr-title"><td colspan="7">${esc(ledger.title)}</td></tr>`;
-
-      html += `<tr>
-        ${td('dpr-hdr', sHdr, 'Level')}
-        ${td('dpr-hdr', sHdr, 'System (Unit)')}
-        ${td('dpr-hdr', sHdr, 'Total QTY.')}
-        ${td('dpr-hdr', sHdr, 'Planned QTY.')}
-        ${td('dpr-hdr', sHdr, 'Completed QTY.')}
-        ${td('dpr-hdr', sHdr, 'CUM . QTY.')}
-        ${td('dpr-hdr', sHdr, '% Complete')}
-      </tr>`;
+      rowNum++; // Row 1: Title
 
       const rows = [...ledger.systems];
       if (showIns) {
         const d = ledger.systems.find(s => s.key === 'duct');
         const p = ledger.systems.find(s => s.key === 'plumbing');
-        rows.push({ label: 'Duct Insulation', unit: 'm²', totalQty: null, plannedQty: null, completed: d.insulation, cumQty: null, pct: null });
-        rows.push({ label: 'Plumbing Insulation', unit: 'm', totalQty: null, plannedQty: null, completed: p.insulation, cumQty: null, pct: null });
+        rows.push({ key: null, label: 'Duct Insulation', unit: 'm²', totalQty: null, plannedQty: null, completed: d.insulation, planAchPct: null, cumQty: null, pct: null });
+        rows.push({ key: null, label: 'Plumbing Insulation', unit: 'm', totalQty: null, plannedQty: null, completed: p.insulation, planAchPct: null, cumQty: null, pct: null });
       }
 
-      rows.forEach((r, idx) => {
+      if (isDaily) {
         html += `<tr>
-          ${idx === 0 ? td('dpr-left', sHdr, 'All', `rowspan="${rows.length}"`) : ''}
-          ${td('dpr-data', sData, `${esc(r.label)} (${r.unit})`)}
-          ${td('dpr-data', sData, r.totalQty !== null ? formatCleanNum(r.totalQty) : '—')}
-          ${td('dpr-data', sData, r.plannedQty !== null ? formatCleanNum(r.plannedQty) : '—')}
-          ${td('dpr-data', sData, formatCleanNum(r.completed))}
-          ${td('dpr-data', sData, r.cumQty !== null ? formatCleanNum(r.cumQty) : '—')}
-          ${r.pct !== null ? renderPctCellHtml(r.pct, inline) : td('dpr-data', sData, '—')}
+          ${td('dpr-hdr', sHdr, 'Level')}
+          ${td('dpr-hdr', sHdr, 'System (Unit)')}
+          ${td('dpr-hdr', sHdr, 'Total QTY.')}
+          ${td('dpr-hdr', sHdr, 'Planned QTY.')}
+          ${td('dpr-hdr', sHdr, 'Completed QTY.')}
+          ${td('dpr-hdr', sHdr, 'CUM . QTY.')}
+          ${td('dpr-hdr', sHdr, '% Complete')}
         </tr>`;
-      });
+        rowNum++; // Row 2: Header
+
+        rows.forEach((r, idx) => {
+          rowNum++;
+          if (r.key) sysRowMap[r.key] = rowNum;
+          const pctCell = r.pct !== null
+            ? (inline && withFormulas
+                ? fTd('dpr-data', sData, r.pct.toFixed(2) + '%', `=IF(C${rowNum}>0,F${rowNum}/C${rowNum},0)`, '0.00%')
+                : renderPctCellHtml(r.pct, inline))
+            : td('dpr-data', sData, '—');
+          html += `<tr>
+            ${idx === 0 ? td('dpr-left', sHdr, 'All', `rowspan="${rows.length}"`) : ''}
+            ${td('dpr-data', sData, `${esc(r.label)} (${r.unit})`)}
+            ${td('dpr-data', sData, r.totalQty !== null ? formatCleanNum(r.totalQty) : '—')}
+            ${td('dpr-data', sData, r.plannedQty !== null ? formatCleanNum(r.plannedQty) : '—')}
+            ${td('dpr-data', sData, formatCleanNum(r.completed))}
+            ${td('dpr-data', sData, r.cumQty !== null ? formatCleanNum(r.cumQty) : '—')}
+            ${pctCell}
+          </tr>`;
+        });
+      } else {
+        // Table 1: Period Progress Overview (with live Variance & % Complete formulas)
+        html += `<tr>
+          ${td('dpr-hdr', sHdr, 'System (Unit)')}
+          ${td('dpr-hdr', sHdr, 'Total QTY.')}
+          ${td('dpr-hdr', sHdr, 'Period Planned')}
+          ${td('dpr-hdr', sHdr, 'Period Completed')}
+          ${td('dpr-hdr', sHdr, 'Variance (+/-)')}
+          ${td('dpr-hdr', sHdr, 'CUM . QTY.')}
+          ${td('dpr-hdr', sHdr, '% Complete')}
+        </tr>`;
+        rowNum++; // Row 2
+
+        rows.forEach(r => {
+          rowNum++;
+          if (r.key) sysRowMap[r.key] = rowNum;
+          const hasVar = r.totalQty !== null && r.plannedQty !== null;
+          const v = hasVar ? (r.completed - r.plannedQty) : 0;
+          const varStr = hasVar ? `${v >= 0 ? '+' : ''}${formatCleanNum(v)}` : '—';
+          const varColor = hasVar ? (v >= 0 ? 'color:#15803d;font-weight:700;' : 'color:#b91c1c;font-weight:700;') : '';
+          const varCell = hasVar
+            ? fTd('dpr-data', sData + varColor, varStr, `=D${rowNum}-C${rowNum}`, '+0.##;-0.##;0')
+            : td('dpr-data', sData, '—');
+          const pctCell = r.pct !== null
+            ? (inline && withFormulas
+                ? fTd('dpr-data', sData, r.pct.toFixed(2) + '%', `=IF(B${rowNum}>0,F${rowNum}/B${rowNum},0)`, '0.00%')
+                : renderPctCellHtml(r.pct, inline))
+            : td('dpr-data', sData, '—');
+
+          html += `<tr>
+            ${td('dpr-left', sHdr, `${esc(r.label)} (${r.unit})`)}
+            ${td('dpr-data', sData, r.totalQty !== null ? formatCleanNum(r.totalQty) : '—')}
+            ${td('dpr-data', sData, r.plannedQty !== null ? formatCleanNum(r.plannedQty) : '—')}
+            ${td('dpr-data', sData, formatCleanNum(r.completed))}
+            ${inline ? varCell : `<td class="dpr-data" style="${varColor}">${varStr}</td>`}
+            ${td('dpr-data', sData, r.cumQty !== null ? formatCleanNum(r.cumQty) : '—')}
+            ${pctCell}
+          </tr>`;
+        });
+
+        // Table 2: Universal Period Manpower Summary (with live Total Man-days & Productivity formulas)
+        const pMetaEn = PERIOD_META[ledger.periodType].en;
+        const pMetaCn = PERIOD_META[ledger.periodType].cn;
+        html += inline ? `<tr><td colspan="7" style="${sDiv}"></td></tr>` : `<tr class="dpr-div"><td colspan="7"></td></tr>`;
+        rowNum++;
+        html += inline
+          ? `<tr><td colspan="7" style="${sSub}">${esc(pMetaEn)} Manpower Summary (${esc(pMetaCn)}累计工日与单日最高人力)</td></tr>`
+          : `<tr class="dpr-subhead"><td colspan="7">${esc(pMetaEn)} Manpower Summary (${esc(pMetaCn)}累计工日与单日最高人力)</td></tr>`;
+        rowNum++;
+        html += `<tr>${td('dpr-hdr', sHdr, 'Mech. System')}${td('dpr-hdr', sHdr, 'Work Days')}${td('dpr-hdr', sHdr, 'Foreman Man-days')}${td('dpr-hdr', sHdr, 'Labor Man-days')}${td('dpr-hdr', sHdr, 'Total Man-days')}${td('dpr-hdr', sHdr, 'Max Daily Staff')}${td('dpr-hdr', sHdr, 'Actual Productivity')}</tr>`;
+        rowNum++;
+        ledger.systems.forEach(r => {
+          rowNum++;
+          const sRow = sysRowMap[r.key];
+          html += `<tr>
+            ${td('dpr-left', sHdr, esc(r.mpLabel))}
+            ${td('dpr-data', sData, `${r.activeDays}/${ledger.calendarDays}`)}
+            ${td('dpr-data', sData, r.foreman)}
+            ${td('dpr-data', sData, r.labor)}
+            ${fTd('dpr-data', sData, r.manDaysTotal, `=C${rowNum}+D${rowNum}`, '0')}
+            ${td('dpr-data', sData, r.peakHeadcount)}
+            ${fTd('dpr-data', sData, r.prod.toFixed(1), `=IF(E${rowNum}>0,D${sRow}/E${rowNum},0)`, '0.0')}
+          </tr>`;
+        });
+
+        // Table 3: Per-Discipline Full Sub-Period Breakdown (with live Variance, Productivity & SUM formulas!)
+        if (ledger.subPeriods && ledger.subPeriods.length > 0) {
+          const gLbl = GRANULARITY_LABELS[ledger.splitGranularity];
+          const isDaySplit = ledger.splitGranularity === 'day';
+          const fHdr = isDaySplit ? 'Foreman' : 'Foreman Man-days';
+          const lHdr = isDaySplit ? 'Labor' : 'Labor Man-days';
+          ledger.systems.forEach(sys => {
+            html += inline ? `<tr><td colspan="7" style="${sDiv}"></td></tr>` : `<tr class="dpr-div"><td colspan="7"></td></tr>`;
+            rowNum++;
+            html += inline
+              ? `<tr><td colspan="7" style="${sSub}">${esc(sys.label)} (${sys.unit}) · ${esc(gLbl.cn)}明细 (${esc(gLbl.en)})</td></tr>`
+              : `<tr class="dpr-subhead"><td colspan="7">${esc(sys.label)} (${sys.unit}) · ${esc(gLbl.cn)}明细 (${esc(gLbl.en)})</td></tr>`;
+            rowNum++;
+            html += `<tr>
+              ${td('dpr-hdr', sHdr, isDaySplit ? 'Date' : 'Sub-Period')}
+              ${td('dpr-hdr', sHdr, 'Planned')}
+              ${td('dpr-hdr', sHdr, 'Completed')}
+              ${td('dpr-hdr', sHdr, 'Variance (+/-)')}
+              ${td('dpr-hdr', sHdr, fHdr)}
+              ${td('dpr-hdr', sHdr, lHdr)}
+              ${td('dpr-hdr', sHdr, 'Productivity')}
+            </tr>`;
+            rowNum++;
+            const subStartRow = rowNum + 1;
+            ledger.subPeriods.forEach(b => {
+              rowNum++;
+              const d = b.byDisc[sys.key];
+              const vStr = `${d.variance >= 0 ? '+' : ''}${formatCleanNum(d.variance)}`;
+              const vCol = d.variance >= 0 ? 'color:#15803d;font-weight:700;' : 'color:#b91c1c;font-weight:700;';
+              html += `<tr>
+                ${td('dpr-left', sHdr, esc(b.label))}
+                ${td('dpr-data', sData, formatCleanNum(d.planned))}
+                ${td('dpr-data', sData, formatCleanNum(d.completed))}
+                ${inline ? fTd('dpr-data', sData + vCol, vStr, `=C${rowNum}-B${rowNum}`, '+0.##;-0.##;0') : `<td class="dpr-data" style="${vCol}">${vStr}</td>`}
+                ${td('dpr-data', sData, d.foremanDays)}
+                ${td('dpr-data', sData, d.laborDays)}
+                ${fTd('dpr-data', sData, d.prod.toFixed(1), `=IF((E${rowNum}+F${rowNum})>0,C${rowNum}/(E${rowNum}+F${rowNum}),0)`, '0.0')}
+              </tr>`;
+            });
+            const subEndRow = rowNum;
+            rowNum++;
+            const tVarStr = `${sys.variance >= 0 ? '+' : ''}${formatCleanNum(sys.variance)}`;
+            const tVarCol = sys.variance >= 0 ? 'color:#15803d;font-weight:700;' : 'color:#b91c1c;font-weight:700;';
+            html += `<tr>
+              ${td('dpr-hdr', sTot, 'Period Total')}
+              ${fTd('dpr-hdr', sTot, formatCleanNum(sys.plannedQty), `=SUM(B${subStartRow}:B${subEndRow})`, '0.##')}
+              ${fTd('dpr-hdr', sTot, formatCleanNum(sys.completed), `=SUM(C${subStartRow}:C${subEndRow})`, '0.##')}
+              ${inline ? fTd('dpr-hdr', sTot + tVarCol, tVarStr, `=C${rowNum}-B${rowNum}`, '+0.##;-0.##;0') : `<td class="dpr-hdr" style="${tVarCol}">${tVarStr}</td>`}
+              ${fTd('dpr-hdr', sTot, sys.foreman, `=SUM(E${subStartRow}:E${subEndRow})`, '0')}
+              ${fTd('dpr-hdr', sTot, sys.labor, `=SUM(F${subStartRow}:F${subEndRow})`, '0')}
+              ${fTd('dpr-hdr', sTot, sys.prod.toFixed(1), `=IF((E${rowNum}+F${rowNum})>0,C${rowNum}/(E${rowNum}+F${rowNum}),0)`, '0.0')}
+            </tr>`;
+          });
+        }
+      }
 
       if (mode === 'full' && lzGroups.length > 0) {
         html += inline ? `<tr><td colspan="7" style="${sDiv}"></td></tr>` : `<tr class="dpr-div"><td colspan="7"></td></tr>`;
+        rowNum++;
         html += inline ? `<tr><td colspan="7" style="${sSub}">MEP Progress Breakdown by Discipline, Level &amp; Zone</td></tr>` : `<tr class="dpr-subhead"><td colspan="7">MEP Progress Breakdown by Discipline, Level &amp; Zone</td></tr>`;
+        rowNum++;
         html += `<tr>${td('dpr-hdr', sHdr, 'Discipline')}${td('dpr-hdr', sHdr, 'Level')}${td('dpr-hdr', sHdr, 'Zone / Wall')}${td('dpr-hdr', sHdr, 'Installed')}${td('dpr-hdr', sHdr, 'Insulation')}${td('dpr-hdr', sHdr, 'DN / Aux Details', 'colspan="2"')}</tr>`;
+        rowNum++;
         lzGroups.forEach(g => {
+          rowNum++;
           html += `<tr>
             ${td('dpr-left', sHdr, esc(g.discLabel))}
             ${td('dpr-data', sData, esc(g.level))}
@@ -2956,13 +4323,50 @@ Total Insulation - 25 Mtr`;
         });
       }
 
-      html += inline ? `<tr><td colspan="7" style="${sDiv}"></td></tr>` : `<tr class="dpr-div"><td colspan="7"></td></tr>`;
-      html += `<tr>${td('dpr-left', sHdr, 'Manpower', 'rowspan="4"')}${td('dpr-hdr', sHdr, 'Mech. System')}${td('dpr-hdr', sHdr, 'Foreman')}${td('dpr-hdr', sHdr, 'Labor')}${td('dpr-hdr', sHdr, 'Total')}${td('dpr-hdr', sHdr, 'Actual Productivity', 'colspan="2"')}</tr>`;
-      ledger.systems.forEach(r => {
-        html += `<tr>${td('dpr-data', sData, esc(r.mpLabel))}${td('dpr-data', sData, r.foreman)}${td('dpr-data', sData, r.labor)}${td('dpr-data', sData, r.mpTotal)}${td('dpr-data', sData, `${r.prod.toFixed(1)} ${r.unit}/p`, 'colspan="2"')}</tr>`;
-      });
+      if (isDaily) {
+        html += inline ? `<tr><td colspan="7" style="${sDiv}"></td></tr>` : `<tr class="dpr-div"><td colspan="7"></td></tr>`;
+        rowNum++;
+        html += `<tr>${td('dpr-left', sHdr, 'Manpower', 'rowspan="4"')}${td('dpr-hdr', sHdr, 'Mech. System')}${td('dpr-hdr', sHdr, 'Foreman')}${td('dpr-hdr', sHdr, 'Labor')}${td('dpr-hdr', sHdr, 'Total')}${td('dpr-hdr', sHdr, 'Actual Productivity', 'colspan="2"')}</tr>`;
+        rowNum++;
+        ledger.systems.forEach(r => {
+          rowNum++;
+          const sRow = sysRowMap[r.key];
+          html += `<tr>
+            ${td('dpr-data', sData, esc(r.mpLabel))}
+            ${td('dpr-data', sData, r.foreman)}
+            ${td('dpr-data', sData, r.labor)}
+            ${fTd('dpr-data', sData, r.mpTotal, `=C${rowNum}+D${rowNum}`, '0')}
+            ${fTd('dpr-data', sData, r.prod.toFixed(1), `=IF(E${rowNum}>0,E${sRow}/E${rowNum},0)`, '0.0', 'colspan="2"')}
+          </tr>`;
+        });
+      }
 
       return html;
+    }
+
+    function renderAiAnalytics(rep) {
+      const a = computeAiAnalytics(rep);
+      const pMeta = PERIOD_META[rep.periodType];
+      $('#aiPanelTitle').textContent = `MEP ${pMeta.cn} AI 进度偏差、工效与分期对比分析`;
+
+      $('#aiMetricCards').innerHTML = a.cards.map(c => {
+        const varSign = c.variance >= 0 ? '+' : '';
+        const planLine = c.plannedQty > 0
+          ? `计划达成：<b>${c.ratio.toFixed(1)}%</b>（偏差 ${varSign}${formatCleanNum(c.variance)} ${c.unit}）`
+          : `本期计划：<b>未录入</b>（完成 ${formatCleanNum(c.completed)} ${c.unit}）`;
+        return `<div class="ai-metric-card">
+          <div class="ai-metric-top">
+            <b style="font-size:12.5px">${esc(c.label)}</b>
+            <span class="ai-status-tag ${c.status}">${esc(c.statusCn)}</span>
+          </div>
+          <div class="ai-metric-line">${planLine}</div>
+          <div class="ai-metric-line">人工投入：<b>${c.manDaysTotal} 工日</b>（峰值 <b>${c.peakHeadcount}</b> 人）· 工效 <b>${c.prod.toFixed(1)}</b></div>
+          <div class="ai-metric-line">累计进度：<b>${c.pct.toFixed(2)}%</b>（${formatCleanNum(c.cumQty)} / ${formatCleanNum(c.totalQty)} ${c.unit}）</div>
+        </div>`;
+      }).join('');
+
+      $('#aiAlertList').innerHTML = a.alerts.map(al => `<div class="ai-alert-row ${al.level}">${esc(aiSummaryLang === 'en' ? al.en : al.zh)}</div>`).join('');
+      $('#aiSummaryBox').textContent = aiSummaryLang === 'en' ? a.summaryEn : a.summaryZh;
     }
 
     function generateCombinedTextReport(scope = 'all', snapshotDay = null) {
@@ -3064,16 +4468,14 @@ Total Insulation - 25 Mtr`;
     function renderAll() {
       renderStatusLamps();
 
-      // Summaries for 3 disciplines
+      // Left drawer live summaries (always for currentDate)
       const sDuct = summarizeLiveDiscipline('duct');
       const sChw = summarizeLiveDiscipline('chw');
       const sPlumb = summarizeLiveDiscipline('plumbing');
 
-      // Left drawer mini summaries
       $('#ductMiniSum').innerHTML = `<span>安装：<b style="color:var(--primary)">${formatArea(sDuct.completedQty)} m²</b></span><span>保温：<b style="color:var(--green)">${formatArea(sDuct.insulationQty)} m²</b></span><span>人数：<b>${sDuct.mpTotal || '—'}</b></span>`;
       const buildDnBadges = (items, discKey) => {
-        const pairs = [];
-        const seen = new Set();
+        const pairs = [], seen = new Set();
         (items || []).forEach(it => {
           if (!it.dnLabel) return;
           const raws = (it.rawSize || '').split(/\s*&\s*/).filter(Boolean);
@@ -3092,23 +4494,49 @@ Total Insulation - 25 Mtr`;
       $('#chwMiniSum').innerHTML = `<span>管道安装：<b style="color:var(--chw)">${formatArea(sChw.completedQty)} m</b></span><span>保温：<b>${formatArea(sChw.insulationQty)} m</b></span><span>辅项：<b>${sChw.auxCount} 项</b></span><span>人数：<b>${sChw.mpTotal}</b></span>${buildDnBadges(workState.chw.items, 'chw')}`;
       $('#plumbMiniSum').innerHTML = `<span>管道安装：<b style="color:var(--plumb)">${formatArea(sPlumb.completedQty)} m</b></span><span>保温：<b style="color:var(--green)">${formatArea(sPlumb.insulationQty)} m</b></span><span>辅项：<b>${sPlumb.auxCount} 项</b></span><span>人数：<b>${sPlumb.mpTotal}</b></span>${buildDnBadges(workState.plumbing.items, 'plumbing')}`;
 
-      // Right 4 KPI Cards
-      $('#kpiDuct').textContent = formatArea(sDuct.completedQty);
-      $('#kpiDuctSub').textContent = `保温 ${formatArea(sDuct.insulationQty)} m² · 人数 ${sDuct.mpTotal}`;
-      $('#kpiChw').textContent = formatArea(sChw.completedQty);
-      $('#kpiChwSub').textContent = `辅项 ${sChw.auxCount} 项 · 人数 ${sChw.mpTotal}`;
-      $('#kpiPlumb').textContent = formatArea(sPlumb.completedQty);
-      $('#kpiPlumbSub').textContent = `保温 ${formatArea(sPlumb.insulationQty)} m · 人数 ${sPlumb.mpTotal}`;
-      const totFore = sDuct.foreman + sChw.foreman + sPlumb.foreman;
-      const totLab = sDuct.labor + sChw.labor + sPlumb.labor;
-      $('#kpiTotalMp').textContent = totFore + totLab;
-      $('#kpiTotalMpSub').textContent = `工长 ${totFore} + 工人 ${totLab}`;
+      // Active Period Report
+      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const pMeta = PERIOD_META[activePeriod];
+      const rByK = Object.fromEntries(rep.systems.map(s => [s.key, s]));
 
-      // TAB 1: DPR & Ledger Trace
+      $('#activePeriodBadge').textContent = `当前视图：${pMeta.cn} (${rep.rangeLabel})`;
+      $('#periodRangeText').textContent = `统计区间：${rep.rangeLabel} · 含 ${rep.activeDayCount} 天记录`;
+      $('#mpAggMode').style.display = 'none';
+      const splitSel = $('#splitGranularity');
+      if (activePeriod === 'daily') {
+        splitSel.style.display = 'none';
+      } else {
+        const opts = SPLIT_OPTIONS_BY_PERIOD[activePeriod] || [];
+        splitSel.innerHTML = opts.map(o => `<option value="${o.v}" ${o.v === splitGranularityMap[activePeriod] ? 'selected' : ''}>${o.l}</option>`).join('');
+        splitSel.style.display = 'inline-block';
+      }
+
+      // Right 4 KPI Cards synced to active period!
+      $('#kpiDuct').textContent = formatArea(rByK.duct.completed);
+      $('#kpiDuctSub').textContent = `保温 ${formatArea(rByK.duct.insulation)} m² · ${activePeriod === 'daily' ? '人数' : '人力'} ${rByK.duct.mpTotal}`;
+      $('#kpiChw').textContent = formatArea(rByK.chw.completed);
+      $('#kpiChwSub').textContent = `辅项 ${rByK.chw.auxCount} 项 · ${activePeriod === 'daily' ? '人数' : '人力'} ${rByK.chw.mpTotal}`;
+      $('#kpiPlumb').textContent = formatArea(rByK.plumbing.completed);
+      $('#kpiPlumbSub').textContent = `保温 ${formatArea(rByK.plumbing.insulation)} m · ${activePeriod === 'daily' ? '人数' : '人力'} ${rByK.plumbing.mpTotal}`;
+
+      const totFore = rep.systems.reduce((s, r) => s + r.foreman, 0);
+      const totLab = rep.systems.reduce((s, r) => s + r.labor, 0);
+      const totMp = rep.systems.reduce((s, r) => s + r.mpTotal, 0);
+      const totManDaysAll = rep.systems.reduce((s, r) => s + r.manDaysTotal, 0);
+      $('#kpiTotalMp').textContent = activePeriod === 'daily' ? formatCleanNum(totMp) : String(totManDaysAll);
+      $('#kpiMpUnit').textContent = activePeriod === 'daily' ? '人' : '人·天';
+      $('#kpiTotalMpSub').textContent = activePeriod === 'daily'
+        ? `工长 ${formatCleanNum(totFore)} + 工人 ${formatCleanNum(totLab)}`
+        : `工长 ${totFore} 工日 + 工人 ${totLab} 工日（分专业见下表）`;
+
+      // TAB 1: Multi-Period DPR + AI Analytics + Ledger Trace
       $('#dprPreviewTable').innerHTML = buildDprTableHtml(false);
-      const ledger = computeLedgerForDate(currentDate);
+      renderAiAnalytics(rep);
+
+      $('#ledgerTraceTitle').textContent = `累计进度核对（${pMeta.cn} · 截止 ${rep.endDate}）`;
+      $('#ledgerPeriodColLabel').textContent = `${pMeta.cn}完成`;
       $('#ledgerBaseDateLabel').textContent = baseline.baselineDate || '未设';
-      $('#ledgerTraceBody').innerHTML = ledger.systems.map(s => `<tr>
+      $('#ledgerTraceBody').innerHTML = rep.systems.map(s => `<tr>
         <td><b>${esc(s.label)}</b> <span style="color:var(--muted)">(${s.unit})</span></td>
         <td class="num">${formatCleanNum(s.totalQty)}</td>
         <td class="num">${formatCleanNum(s.baselineCum)}</td>
@@ -3122,8 +4550,9 @@ Total Insulation - 25 Mtr`;
       const repText = generateCombinedTextReport($('#reportScope').value);
       $('#reportBox').innerHTML = repText ? esc(repText) : '<span class="empty">录入任意专业数据后自动生成英文日报。</span>';
 
-      // TAB 3: Level x Zone Matrix
-      const allLz = buildUnifiedLzGroups().filter(g => matrixDiscFilter === 'all' || g.disc === matrixDiscFilter);
+      // TAB 3: Level x Zone Matrix (synced to active period!)
+      $('#matrixPeriodHint').textContent = `按专业 × 楼层 × 区域聚合（${pMeta.cn}：${rep.rangeLabel}）`;
+      const allLz = buildUnifiedLzGroupsForPeriod(rep).filter(g => matrixDiscFilter === 'all' || g.disc === matrixDiscFilter);
       $('#matrixBody').innerHTML = allLz.length ? allLz.map(g => {
         const cls = g.disc === 'chw' ? 'chw' : g.disc === 'plumbing' ? 'plumb' : '';
         return `<tr>
@@ -3190,7 +4619,7 @@ Total Insulation - 25 Mtr`;
     }
 
     // =========================================================================
-    // 10. HISTORY ARCHIVE & MULTI-DISCIPLINE SEARCH
+    // 12. HISTORY ARCHIVE & MULTI-DISCIPLINE SEARCH
     // =========================================================================
     async function refreshLedgerFromDB() {
       const all = await LedgerDB.getAll();
@@ -3285,7 +4714,7 @@ Total Insulation - 25 Mtr`;
       if (!ledgerDays.length) {
         container.innerHTML = `<div class="empty-history">
           <h3>三专业账本为空</h3>
-          <p>在左侧任意专业抽屉点击「保存」，即可写入对应日期主档。也可以先载入 3 天三专业演示账本，体验跨日自动累计与分专业检索。</p>
+          <p>在左侧任意专业抽屉点击「保存」，即可写入对应日期主档。也可以先载入 3 天三专业演示账本，立即体验日/周/月/季/年五周期报表与 AI 数据分析。</p>
           <button class="primary" id="seedDemoLedgerBtn" style="padding:9px 16px">载入 3 天三专业演示账本</button>
         </div>`;
         $('#seedDemoLedgerBtn').onclick = seedDemoLedger;
@@ -3329,7 +4758,7 @@ Total Insulation - 25 Mtr`;
             </div>
           </div>
           <div class="history-card-bottom">
-            <div style="font-size:11.5px;color:var(--muted)">点击「载入该日」可单独补录或修改任意专业，后续日期累计自动对齐</div>
+            <div style="font-size:11.5px;color:var(--muted)">点击「载入该日」可单独补录或修改任意专业，所有周期报表自动同步</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button class="outline-primary h-snap-btn" data-date="${esc(day.date)}">查看快照</button>
               <button class="outline-green h-load-btn" data-date="${esc(day.date)}">载入该日</button>
@@ -3342,33 +4771,67 @@ Total Insulation - 25 Mtr`;
     }
 
     // =========================================================================
-    // 11. EXPORTS (DPR Excel, High-Res PNG, Day CSV, Multi-Disc Ledger, Backup)
+    // 13. EXPORTS (Period-Aware Excel, High-Res PNG, CSV, Backup)
     // =========================================================================
     function exportDprExcel(snapshotDay = null) {
-      const dateStr = snapshotDay ? snapshotDay.date : currentDate;
-      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;">${buildDprTableHtml(true, snapshotDay)}</table></body></html>`;
-      downloadBlob('\ufeff' + html, `Daily_Progress_Report_MEP_${dateStr}.xls`, 'application/vnd.ms-excel;charset=utf-8');
-      showToast('已导出带样式 DPR Excel (.xls)');
+      const rep = computeReportForPeriod(snapshotDay ? snapshotDay.date : currentDate, snapshotDay ? 'daily' : activePeriod, snapshotDay);
+      const pMeta = PERIOD_META[rep.periodType];
+      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>MEP Progress Report</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;">${buildDprTableHtml(true, snapshotDay, true)}</table></body></html>`;
+      downloadBlob('\ufeff' + html, `${pMeta.filePrefix}_${rep.shortTag}.xls`, 'application/vnd.ms-excel;charset=utf-8');
+      showToast(`已导出带动态公式的 ${pMeta.cn} Excel (.xls)`);
     }
 
-    function exportDprPng() {
-      const ledger = computeLedgerForDate(currentDate);
-      const rows = [
-        { type: 'title', text: ledger.title },
-        { type: 'hdr', cells: ['Level', 'System (Unit)', 'Total QTY.', 'Planned QTY.', 'Completed QTY.', 'CUM . QTY.', '% Complete'] }
-      ];
-      ledger.systems.forEach((r, i) => {
-        rows.push({ type: 'data', left: i === 0 ? 'All' : null, leftSpan: i === 0 ? ledger.systems.length : 0, cells: [`${r.label} (${r.unit})`, formatCleanNum(r.totalQty), formatCleanNum(r.plannedQty), formatCleanNum(r.completed), formatCleanNum(r.cumQty)], pct: r.pct });
-      });
-      rows.push({ type: 'div' });
-      rows.push({ type: 'mp-hdr', left: 'Manpower', leftSpan: 4, cells: ['Mech. System', 'Foreman', 'Labor', 'Total', 'Actual Productivity'] });
-      ledger.systems.forEach(r => {
-        rows.push({ type: 'mp-data', cells: [r.mpLabel, String(r.foreman), String(r.labor), String(r.mpTotal), `${r.prod.toFixed(1)} ${r.unit}/p`] });
-      });
+    function renderReportToCanvas(ledger) {
+      const isDaily = ledger.periodType === 'daily';
+      const mpSuffix = isDaily ? '' : (ledger.mpMode === 'avg' ? ' (Avg/d)' : ' (Man-days)');
+      const rows = [{ type: 'title', text: ledger.title }];
 
-      const colW = [110, 195, 115, 115, 130, 120, 125];
+      if (isDaily) {
+        rows.push({ type: 'hdr', cells: ['Level', 'System (Unit)', 'Total QTY.', 'Planned QTY.', 'Completed QTY.', 'CUM . QTY.', '% Complete'] });
+        ledger.systems.forEach((r, i) => {
+          rows.push({ type: 'daily-data', left: i === 0 ? 'All' : null, leftSpan: i === 0 ? ledger.systems.length : 0, cells: [`${r.label} (${r.unit})`, formatCleanNum(r.totalQty), formatCleanNum(r.plannedQty), formatCleanNum(r.completed), formatCleanNum(r.cumQty)], pct: r.pct });
+        });
+      } else {
+        rows.push({ type: 'hdr', cells: ['System (Unit)', 'Total QTY.', 'Period Plan', 'Period Done', 'Variance (+/-)', 'CUM . QTY.', '% Complete'] });
+        ledger.systems.forEach(r => {
+          const vStr = `${r.variance >= 0 ? '+' : ''}${formatCleanNum(r.variance)}`;
+          rows.push({ type: 'period-data', cells: [`${r.label} (${r.unit})`, formatCleanNum(r.totalQty), formatCleanNum(r.plannedQty), formatCleanNum(r.completed), vStr, formatCleanNum(r.cumQty)], pct: r.pct });
+        });
+        const pMetaEn = PERIOD_META[ledger.periodType].en;
+        const pMetaCn = PERIOD_META[ledger.periodType].cn;
+        rows.push({ type: 'div' });
+        rows.push({ type: 'subhead', text: `${pMetaEn} Manpower Summary (${pMetaCn}累计工日与单日最高人力)` });
+        rows.push({ type: 'hdr', cells: ['Mech. System', 'Work Days', 'Foreman Man-days', 'Labor Man-days', 'Total Man-days', 'Max Daily Staff', 'Productivity'] });
+        ledger.systems.forEach(r => {
+          rows.push({ type: 'plain-row', cells: [r.mpLabel, `${r.activeDays}/${ledger.calendarDays}`, String(r.foreman), String(r.labor), String(r.manDaysTotal), String(r.peakHeadcount), r.prod.toFixed(1)], firstBlue: true });
+        });
+        if (ledger.subPeriods && ledger.subPeriods.length > 0) {
+          const gLbl = GRANULARITY_LABELS[ledger.splitGranularity];
+          const isDaySplit = ledger.splitGranularity === 'day';
+          ledger.systems.forEach(sys => {
+            rows.push({ type: 'div' });
+            rows.push({ type: 'subhead', text: `${sys.label} (${sys.unit}) · ${gLbl.cn}明细 (${gLbl.en})` });
+            rows.push({ type: 'hdr', cells: [isDaySplit ? 'Date' : 'Sub-Period', 'Planned', 'Completed', 'Variance (+/-)', isDaySplit ? 'Foreman' : 'Foreman MD', isDaySplit ? 'Labor' : 'Labor MD', 'Productivity'] });
+            ledger.subPeriods.forEach(b => {
+              const d = b.byDisc[sys.key];
+              rows.push({ type: 'plain-row', cells: [b.label, formatCleanNum(d.planned), formatCleanNum(d.completed), `${d.variance >= 0 ? '+' : ''}${formatCleanNum(d.variance)}`, String(d.foremanDays), String(d.laborDays), d.prod.toFixed(1)], firstBlue: true });
+            });
+            rows.push({ type: 'plain-row', cells: ['Period Total', formatCleanNum(sys.plannedQty), formatCleanNum(sys.completed), `${sys.variance >= 0 ? '+' : ''}${formatCleanNum(sys.variance)}`, String(sys.foreman), String(sys.labor), sys.prod.toFixed(1)], totalStyle: true });
+          });
+        }
+      }
+
+      if (isDaily) {
+        rows.push({ type: 'div' });
+        rows.push({ type: 'mp-hdr', left: 'Manpower', leftSpan: 4, cells: ['Mech. System', 'Foreman', 'Labor', 'Total', 'Actual Productivity'] });
+        ledger.systems.forEach(r => {
+          rows.push({ type: 'mp-data', cells: [r.mpLabel, String(r.foreman), String(r.labor), String(r.mpTotal), r.prod.toFixed(1)] });
+        });
+      }
+
+      const colW = [175, 165, 115, 115, 115, 120, 130];
       const totalW = colW.reduce((a, b) => a + b, 0);
-      const rowH = r => r.type === 'title' ? 46 : r.type === 'div' ? 14 : 32;
+      const rowH = r => r.type === 'title' ? 46 : r.type === 'div' ? 14 : r.type === 'subhead' ? 30 : 32;
       const totalH = rows.reduce((a, r) => a + rowH(r), 0);
       const scale = 2, pad = 16;
       const canvas = document.createElement('canvas');
@@ -3386,44 +4849,246 @@ Total Insulation - 25 Mtr`;
       rows.forEach(r => {
         const h = rowH(r);
         if (r.type === 'title') {
-          box(0, y, totalW, h, '#E2EFDA'); ctx.fillStyle = '#000'; ctx.font = 'bold 21px "Times New Roman", serif'; ctx.fillText(r.text, totalW / 2, y + h / 2);
+          box(0, y, totalW, h, '#E2EFDA'); ctx.fillStyle = '#000'; ctx.font = 'bold 18px "Times New Roman", "Microsoft YaHei", serif'; ctx.fillText(r.text, totalW / 2, y + h / 2);
+        } else if (r.type === 'subhead') {
+          box(0, y, totalW, h, '#E2EFDA'); ctx.fillStyle = '#000'; ctx.font = 'bold 13px "Times New Roman", "Microsoft YaHei", serif'; ctx.fillText(r.text, totalW / 2, y + h / 2);
         } else if (r.type === 'div') {
           box(0, y, totalW, h, '#C6E0B4');
         } else if (r.type === 'hdr') {
-          r.cells.forEach((c, i) => { box(colX[i], y, colW[i], h, '#D9E1F2'); ctx.fillStyle = '#000'; ctx.font = '14px "Times New Roman", serif'; ctx.fillText(c, colX[i] + colW[i] / 2, y + h / 2); });
-        } else if (r.type === 'data') {
+          r.cells.forEach((c, i) => { box(colX[i], y, colW[i], h, '#D9E1F2'); ctx.fillStyle = '#000'; ctx.font = '13.5px "Times New Roman", "Microsoft YaHei", serif'; ctx.fillText(c, colX[i] + colW[i] / 2, y + h / 2); });
+        } else if (r.type === 'daily-data') {
           if (r.left !== null) { box(colX[0], y, colW[0], h * r.leftSpan, '#D9E1F2'); ctx.fillStyle = '#000'; ctx.font = '14px "Times New Roman", serif'; ctx.fillText(r.left, colX[0] + colW[0] / 2, y + (h * r.leftSpan) / 2); }
           r.cells.forEach((c, i) => { const ci = i + 1; box(colX[ci], y, colW[ci], h, '#fff'); ctx.fillStyle = '#000'; ctx.font = '14px "Times New Roman", serif'; ctx.fillText(c, colX[ci] + colW[ci] / 2, y + h / 2); });
           box(colX[6], y, colW[6], h, '#fff');
           const bw = r.pct <= 0 ? 0 : Math.min(colW[6] - 4, Math.max((colW[6] - 4) * (r.pct / 100), 3));
           if (bw > 0) { const g = ctx.createLinearGradient(colX[6] + 2, 0, colX[6] + 2 + bw, 0); g.addColorStop(0, '#63BE7B'); g.addColorStop(1, '#C6E0B4'); ctx.fillStyle = g; ctx.fillRect(colX[6] + 2, y + 2, bw, h - 4); }
           ctx.fillStyle = '#000'; ctx.font = '14px "Times New Roman", serif'; ctx.fillText(r.pct.toFixed(2) + '%', colX[6] + colW[6] / 2, y + h / 2);
+        } else if (r.type === 'period-data') {
+          r.cells.forEach((c, i) => { box(colX[i], y, colW[i], h, i === 0 ? '#D9E1F2' : '#fff'); ctx.fillStyle = '#000'; ctx.font = '13.5px "Times New Roman", serif'; ctx.fillText(c, colX[i] + colW[i] / 2, y + h / 2); });
+          box(colX[6], y, colW[6], h, '#fff');
+          const bw = r.pct <= 0 ? 0 : Math.min(colW[6] - 4, Math.max((colW[6] - 4) * (r.pct / 100), 3));
+          if (bw > 0) { const g = ctx.createLinearGradient(colX[6] + 2, 0, colX[6] + 2 + bw, 0); g.addColorStop(0, '#63BE7B'); g.addColorStop(1, '#C6E0B4'); ctx.fillStyle = g; ctx.fillRect(colX[6] + 2, y + 2, bw, h - 4); }
+          ctx.fillStyle = '#000'; ctx.font = '13.5px "Times New Roman", serif'; ctx.fillText(r.pct.toFixed(2) + '%', colX[6] + colW[6] / 2, y + h / 2);
+        } else if (r.type === 'sub-hdr' || r.type === 'sub-row') {
+          const spans = [[0, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1]];
+          r.cells.forEach((c, i) => {
+            const [ci, cs] = spans[i];
+            const w = cs === 2 ? colW[0] + colW[1] : colW[ci];
+            const bg = r.type === 'sub-hdr' ? '#D9E1F2' : (r.totalStyle ? '#F2F6FC' : (i === 0 ? '#D9E1F2' : '#fff'));
+            box(colX[ci], y, w, h, bg);
+            ctx.fillStyle = '#000';
+            ctx.font = (r.totalStyle ? 'bold ' : '') + '13px "Times New Roman", "Microsoft YaHei", serif';
+            ctx.fillText(c, colX[ci] + w / 2, y + h / 2);
+          });
+        } else if (r.type === 'plain-row') {
+          r.cells.forEach((c, i) => {
+            const bg = r.totalStyle ? '#F2F6FC' : (r.firstBlue && i === 0 ? '#D9E1F2' : '#fff');
+            box(colX[i], y, colW[i], h, bg);
+            ctx.fillStyle = '#000';
+            ctx.font = (r.totalStyle ? 'bold ' : '') + '13px "Times New Roman", "Microsoft YaHei", serif';
+            ctx.fillText(c, colX[i] + colW[i] / 2, y + h / 2);
+          });
         } else if (r.type === 'mp-hdr' || r.type === 'mp-data') {
-          if (r.type === 'mp-hdr') { box(colX[0], y, colW[0], h * r.leftSpan, '#D9E1F2'); ctx.fillStyle = '#000'; ctx.font = '14px "Times New Roman", serif'; ctx.fillText(r.left, colX[0] + colW[0] / 2, y + (h * r.leftSpan) / 2); }
+          if (r.type === 'mp-hdr') { box(colX[0], y, colW[0], h * r.leftSpan, '#D9E1F2'); ctx.fillStyle = '#000'; ctx.font = '13px "Times New Roman", serif'; ctx.fillText(r.left, colX[0] + colW[0] / 2, y + (h * r.leftSpan) / 2); }
           const spans = [[1, 1], [2, 1], [3, 1], [4, 1], [5, 2]];
           r.cells.forEach((c, i) => { const [ci, cs] = spans[i]; const w = cs === 2 ? colW[5] + colW[6] : colW[ci]; box(colX[ci], y, w, h, r.type === 'mp-hdr' ? '#D9E1F2' : '#fff'); ctx.fillStyle = '#000'; ctx.font = '14px "Times New Roman", serif'; ctx.fillText(c, colX[ci] + w / 2, y + h / 2); });
         }
         y += h;
       });
-      canvas.toBlob(b => { if (b) { downloadBlob(b, `Daily_Progress_Report_MEP_${currentDate}.png`, 'image/png'); showToast('已导出高清 DPR PNG'); } });
+      return canvas;
+    }
+
+    function exportDprPng() {
+      const ledger = computeReportForPeriod(currentDate, activePeriod);
+      const pMeta = PERIOD_META[ledger.periodType];
+      const canvas = renderReportToCanvas(ledger);
+      canvas.toBlob(b => { if (b) { downloadBlob(b, `${pMeta.filePrefix}_${ledger.shortTag}.png`, 'image/png'); showToast(`已导出高清 ${pMeta.cn} PNG`); } });
+    }
+
+    async function copyReportImageToClipboard() {
+      const ledger = computeReportForPeriod(currentDate, activePeriod);
+      const pMeta = PERIOD_META[ledger.periodType];
+      const canvas = renderReportToCanvas(ledger);
+      canvas.toBlob(async blob => {
+        if (!blob) return showToast('图片生成失败');
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            showToast('已复制高清报表图片，可直接在飞书群 Ctrl+V 粘贴发送');
+            return;
+          }
+        } catch {}
+        downloadBlob(blob, `${pMeta.filePrefix}_${ledger.shortTag}.png`, 'image/png');
+        showToast('当前环境不支持直接写剪贴板图片，已自动下载高清 PNG');
+      }, 'image/png');
     }
 
     function exportDayCsv() {
+      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const pMeta = PERIOD_META[rep.periodType];
       const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const header = ['日期', '专业', '楼层', '区域/墙号', '系统/类型', '公称直径(DN)/规格', '安装量', '单位', '保温量', '辅项数量', '辅项单位', '原文'];
       const rows = [];
-      getEffectiveDuctItems().forEach(e => rows.push([currentDate, 'Duct', e.level, e.group, e.kind, e.spec, formatArea(e.area), 'm²', formatArea(e.ins), e.kind === 'vcd' ? e.qty : '', e.kind === 'vcd' ? 'pcs' : '', e.raw]));
-      ['chw', 'plumbing'].forEach(k => {
-        const lbl = k === 'chw' ? 'CHW' : 'Plumbing';
-        workState[k].items.forEach(e => rows.push([currentDate, lbl, e.level, e.zone, `${e.system} ${workTypeLabel(e.workType)}`, e.dnLabel || '', formatArea(e.lengthM), 'm', formatArea(e.insM), e.auxQty || '', e.auxUnit || '', e.raw]));
+      (rep.inRangeDays || []).forEach(day => {
+        (day.disciplines?.duct?.items || []).forEach(e => rows.push([day.date, 'Duct', e.level, e.group, e.kind, e.spec, formatArea(e.area), 'm²', formatArea(e.ins), e.kind === 'vcd' ? e.qty : '', e.kind === 'vcd' ? 'pcs' : '', e.raw]));
+        ['chw', 'plumbing'].forEach(k => {
+          const lbl = k === 'chw' ? 'CHW' : 'Plumbing';
+          (day.disciplines?.[k]?.items || []).forEach(e => rows.push([day.date, lbl, e.level, e.zone, `${e.system} ${workTypeLabel(e.workType)}`, e.dnLabel || '', formatArea(e.lengthM), 'm', formatArea(e.insM), e.auxQty || '', e.auxUnit || '', e.raw]));
+        });
       });
-      if (!rows.length) return showToast('本日暂无明细可导出');
-      downloadBlob('\ufeff' + [header.join(','), ...rows.map(r => r.map(csvEsc).join(','))].join('\n'), `MEP_Day_Details_${currentDate}.csv`, 'text/csv;charset=utf-8');
-      showToast(`已导出本日 ${rows.length} 行全专业明细 CSV`);
+      if (!rows.length) return showToast(`当前${pMeta.cn}区间暂无明细可导出`);
+      downloadBlob('\ufeff' + [header.join(','), ...rows.map(r => r.map(csvEsc).join(','))].join('\n'), `MEP_${pMeta.en}_Details_${rep.shortTag}.csv`, 'text/csv;charset=utf-8');
+      showToast(`已导出${pMeta.cn}共 ${rows.length} 行全专业明细 CSV`);
     }
 
     // =========================================================================
-    // 12. INTERACTION HANDLERS & DUAL-MODE ACTIONS
+    // 14. FEISHU CONFIG & PUSH MODAL RENDERING
+    // =========================================================================
+    function renderFeishuRoutesEditor() {
+      const box = $('#routeListContainer');
+      box.innerHTML = feishuCfg.routes.map((r, i) => `<div class="route-card" data-idx="${i}">
+        <div class="route-grid">
+          <div class="field">
+            <label>路由名称（群名/人员名）</label>
+            <input type="text" class="r-name" value="${esc(r.name)}" placeholder="如：项目进度群 / 项目经理">
+          </div>
+          <div class="field">
+            <label>推送对象类型</label>
+            <select class="r-type">
+              <option value="group" ${r.targetType === 'group' ? 'selected' : ''}>飞书群聊</option>
+              <option value="person" ${r.targetType === 'person' ? 'selected' : ''}>指定人员</option>
+              <option value="bitable" ${r.targetType === 'bitable' ? 'selected' : ''}>仅写多维表格</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>飞书自动化 Webhook URL</label>
+            <input type="text" class="r-url" value="${esc(r.webhookUrl)}" placeholder="https://www.feishu.cn/flow/api/trigger-webhook/...">
+          </div>
+          <div>
+            <button class="outline-red r-del-btn" ${feishuCfg.routes.length <= 1 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>删除</button>
+          </div>
+        </div>
+      </div>`).join('');
+    }
+
+    function renderPushLogsTable() {
+      const tbody = $('#pushLogsBody');
+      tbody.innerHTML = pushLogs.length
+        ? pushLogs.map(l => `<tr><td>${esc(l.time)}</td><td><span class="tag feishu">${esc(l.period)}</span></td><td>${esc(l.route)}</td><td>${esc(l.status)}</td></tr>`).join('')
+        : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px">暂无推送记录。</td></tr>';
+    }
+
+    function openFeishuCfgModal(initialTab = 'routes') {
+      renderFeishuRoutesEditor();
+      $('#aiBaseUrl').value = feishuCfg.ai?.baseUrl || '';
+      $('#aiModel').value = feishuCfg.ai?.model || 'deepseek-chat';
+      $('#aiApiKey').value = feishuCfg.ai?.apiKey || '';
+      $('#aiProjectContext').value = feishuCfg.ai?.projectContext || '';
+      $('#samplePayloadPre').textContent = JSON.stringify(buildFeishuPayload(feishuCfg.routes[0], 'bilingual', ''), null, 2);
+      renderPushLogsTable();
+      switchFeishuCfgTab(initialTab);
+      $('#feishuCfgModal').classList.add('open');
+    }
+
+    function switchFeishuCfgTab(tab) {
+      $$('#feishuCfgTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.fcfg === tab));
+      ['routes', 'ai', 'guide', 'logs'].forEach(k => {
+        $(`#fcfg-${k}`).style.display = k === tab ? 'block' : 'none';
+      });
+    }
+
+    function renderVisualFeishuCardHtml(rep, analytics, lang, extraNote) {
+      const pMeta = PERIOD_META[rep.periodType];
+      const isDaily = rep.periodType === 'daily';
+      const llmText = $('#aiLlmOutput').classList.contains('visible') ? $('#aiLlmOutput').textContent.trim() : '';
+      const aiText = lang === 'en' ? analytics.summaryEn : (analytics.summaryZh + (llmText ? `\n\n${llmText}` : ''));
+
+      const progHead = isDaily
+        ? '<tr><th>System (Unit)</th><th>Total QTY.</th><th>Planned</th><th>Completed</th><th>CUM. QTY.</th><th>% Complete</th></tr>'
+        : '<tr><th>System (Unit)</th><th>Period Plan</th><th>Period Done</th><th>Variance (+/-)</th><th>CUM. QTY.</th><th>% Complete</th></tr>';
+      const progRows = rep.systems.map(s => {
+        const vStr = `${s.variance >= 0 ? '+' : ''}${formatCleanNum(s.variance)}`;
+        const vCol = s.variance >= 0 ? 'color:#15803d;font-weight:700' : 'color:#b91c1c;font-weight:700';
+        return isDaily
+          ? `<tr><td><b>${esc(s.label)} (${s.unit})</b></td><td>${formatCleanNum(s.totalQty)}</td><td>${formatCleanNum(s.plannedQty)}</td><td><b>${formatCleanNum(s.completed)}</b></td><td>${formatCleanNum(s.cumQty)}</td><td><b>${s.pct.toFixed(2)}%</b></td></tr>`
+          : `<tr><td><b>${esc(s.label)} (${s.unit})</b></td><td>${formatCleanNum(s.plannedQty)}</td><td><b>${formatCleanNum(s.completed)}</b></td><td style="${vCol}">${vStr}</td><td>${formatCleanNum(s.cumQty)}</td><td><b>${s.pct.toFixed(2)}%</b></td></tr>`;
+      }).join('');
+
+      let subHtml = '';
+      if (!isDaily && rep.subPeriods && rep.subPeriods.length > 0) {
+        const gLbl = GRANULARITY_LABELS[rep.splitGranularity]?.cn || '分期对比';
+        const isDaySplit = rep.splitGranularity === 'day';
+        subHtml = rep.systems.map(sys => `<div class="fc-sec-title">${esc(sys.label)} (${sys.unit}) · ${esc(gLbl)}明细</div>
+          <table class="fc-table">
+            <thead><tr><th>${isDaySplit ? '日期' : '子周期'}</th><th>计划</th><th>完成</th><th>超/欠产</th><th>${isDaySplit ? '工长' : '工长工日'}</th><th>${isDaySplit ? '工人' : '工人工日'}</th><th>工效</th></tr></thead>
+            <tbody>${rep.subPeriods.map(b => {
+              const d = b.byDisc[sys.key];
+              const vStr = `${d.variance >= 0 ? '+' : ''}${formatCleanNum(d.variance)}`;
+              const vCol = d.variance >= 0 ? 'color:#15803d;font-weight:700' : 'color:#b91c1c;font-weight:700';
+              return `<tr><td><b>${esc(b.label)}</b></td><td>${formatCleanNum(d.planned)}</td><td><b>${formatCleanNum(d.completed)}</b></td><td style="${vCol}">${vStr}</td><td>${d.foremanDays}</td><td>${d.laborDays}</td><td>${d.prod.toFixed(1)}</td></tr>`;
+            }).join('')}</tbody>
+          </table>`).join('');
+      }
+
+      const mpHead = isDaily
+        ? '<tr><th>Mech. System</th><th>Foreman</th><th>Labor</th><th>Total</th><th>Actual Productivity</th></tr>'
+        : '<tr><th>Mech. System</th><th>有效施工天</th><th>工长累计工日</th><th>工人累计工日</th><th>合计总工日</th><th>单日最高人数</th><th>实际工效</th></tr>';
+      const mpRows = rep.systems.map(s => isDaily
+        ? `<tr><td><b>${esc(s.mpLabel)}</b></td><td>${s.foreman}</td><td>${s.labor}</td><td>${s.mpTotal}</td><td><b>${s.prod.toFixed(1)}</b></td></tr>`
+        : `<tr><td><b>${esc(s.mpLabel)}</b></td><td>${s.activeDays}/${rep.calendarDays}</td><td>${s.foreman}</td><td>${s.labor}</td><td><b>${s.manDaysTotal}</b></td><td><b>${s.peakHeadcount}</b></td><td><b>${s.prod.toFixed(1)}</b></td></tr>`
+      ).join('');
+
+      return `<div class="feishu-card-preview">
+        <div class="fc-header">
+          <div class="fc-header-title">${esc(rep.title)}</div>
+          <span class="fc-header-tag">MEP ${esc(pMeta.cn)} · 飞书原生表格卡片</span>
+        </div>
+        <div class="fc-body">
+          ${extraNote ? `<div class="fc-note">📌 ${esc(extraNote)}</div>` : ''}
+          <div class="fc-sec-title">工程进度总览</div>
+          <table class="fc-table"><thead>${progHead}</thead><tbody>${progRows}</tbody></table>
+          ${subHtml}
+          <div class="fc-sec-title">${isDaily ? '人力与人均工效' : '周期人力（累计工日 & 最高在场人数）与工效'}</div>
+          <table class="fc-table"><thead>${mpHead}</thead><tbody>${mpRows}</tbody></table>
+          <div class="fc-sec-title">AI 数据分析摘要</div>
+          <div class="fc-ai-box">${esc(aiText)}</div>
+        </div>
+      </div>`;
+    }
+
+    function refreshPushModalPreview() {
+      const routeId = $('#pushRouteSelect').value;
+      const route = feishuCfg.routes.find(r => r.id === routeId) || feishuCfg.routes[0];
+      const lang = $('#pushLangSelect').value;
+      const note = $('#pushExtraNote').value.trim();
+      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const analytics = computeAiAnalytics(rep);
+      const payload = buildFeishuPayload(route, lang, note);
+
+      $('#pushCardPreviewWrap').innerHTML = renderVisualFeishuCardHtml(rep, analytics, lang, note);
+      $('#pushCardPreviewWrap').style.display = pushPreviewMode === 'card' ? 'block' : 'none';
+      $('#pushImgPreviewWrap').style.display = pushPreviewMode === 'image' ? 'block' : 'none';
+      if (pushPreviewMode === 'image') {
+        const canvas = renderReportToCanvas(rep);
+        $('#pushImgPreview').src = canvas.toDataURL('image/png');
+      }
+      $('#pushJsonPreview').textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function openPushModal() {
+      const pMeta = PERIOD_META[activePeriod];
+      $('#pushModalTitle').textContent = `推送 MEP ${pMeta.cn} 到飞书`;
+      $('#pushRouteSelect').innerHTML = feishuCfg.routes.map(r => {
+        const typeLbl = r.targetType === 'person' ? '指定人员' : r.targetType === 'bitable' ? '仅多维表格' : '飞书群';
+        const statusHint = r.webhookUrl ? '已配置' : '未填链接';
+        return `<option value="${esc(r.id)}">[${typeLbl}] ${esc(r.name)} (${statusHint})</option>`;
+      }).join('');
+      refreshPushModalPreview();
+      $('#pushModal').classList.add('open');
+    }
+
+    // =========================================================================
+    // 15. INTERACTION HANDLERS
     // =========================================================================
     function switchDrawer(discKey) {
       activeDrawer = discKey;
@@ -3499,7 +5164,7 @@ Total Insulation - 25 Mtr`;
       await LedgerDB.put(mkDay(d3, '演示 · 三专业实测汇总', DUCT_ROUND_SAMPLE, CHW_REAL_SAMPLE, PLUMB_REAL_SAMPLE));
       await refreshLedgerFromDB();
       loadDateIntoWorkspace(d3);
-      showToast('已载入 3 天三专业演示账本，可切换顶部日期体验自动累计');
+      showToast('已载入 3 天三专业演示账本，可切换日/周/月/季/年报查看 AI 分析');
     }
 
     // Bindings
@@ -3508,6 +5173,103 @@ Total Insulation - 25 Mtr`;
     $$('#mainTabs .tab').forEach(b => b.onclick = () => switchMainTab(b.dataset.tab));
     $('#archiveCountPill').onclick = () => switchMainTab('historyPanel');
 
+    // Period switcher & AI controls
+    $$('#periodPills .period-pill').forEach(b => b.onclick = () => {
+      $$('#periodPills .period-pill').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      activePeriod = b.dataset.period;
+      $('#aiLlmOutput').classList.remove('visible');
+      renderAll();
+    });
+    $('#mpAggMode').onchange = renderAll;
+    $('#splitGranularity').onchange = e => {
+      if (activePeriod !== 'daily') {
+        splitGranularityMap[activePeriod] = e.target.value;
+        renderAll();
+      }
+    };
+
+    $$('#aiLangPills .filter-pill').forEach(b => b.onclick = () => {
+      $$('#aiLangPills .filter-pill').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      aiSummaryLang = b.dataset.lang;
+      renderAll();
+    });
+    $('#copyAiSummaryBtn').onclick = () => {
+      const llm = $('#aiLlmOutput').classList.contains('visible') ? '\n\n' + $('#aiLlmOutput').textContent.trim() : '';
+      copyTextSafe($('#aiSummaryBox').textContent + llm);
+      showToast('已复制 AI 数据分析摘要');
+    };
+    $('#runLlmAnalyzeBtn').onclick = runOptionalLlmAnalysis;
+
+    // Feishu Config & Push Modals
+    $('#openFeishuCfgBtn').onclick = () => openFeishuCfgModal('routes');
+    $('#closeFeishuCfgBtn').onclick = () => $('#feishuCfgModal').classList.remove('open');
+    $('#cancelFeishuCfgBtn').onclick = () => $('#feishuCfgModal').classList.remove('open');
+    $$('#feishuCfgTabs .tab').forEach(b => b.onclick = () => switchFeishuCfgTab(b.dataset.fcfg));
+
+    $('#addRouteBtn').onclick = () => {
+      feishuCfg.routes.push({ id: 'r_' + Date.now(), name: '新推送路由', targetType: 'group', targetNote: '', webhookUrl: '' });
+      renderFeishuRoutesEditor();
+    };
+    $('#routeListContainer').addEventListener('click', e => {
+      const del = e.target.closest('.r-del-btn');
+      if (!del || feishuCfg.routes.length <= 1) return;
+      const idx = Number(del.closest('.route-card').dataset.idx);
+      feishuCfg.routes.splice(idx, 1);
+      renderFeishuRoutesEditor();
+    });
+    $('#copySamplePayloadBtn').onclick = () => { copyTextSafe($('#samplePayloadPre').textContent); showToast('已复制标准 JSON 结构'); };
+    $('#clearPushLogsBtn').onclick = () => {
+      pushLogs = [];
+      try { localStorage.setItem('mepV40_pushLogs', '[]'); } catch {}
+      renderPushLogsTable();
+      showToast('已清空推送日志');
+    };
+    $('#saveFeishuCfgBtn').onclick = () => {
+      const cards = $$('#routeListContainer .route-card');
+      feishuCfg.routes = cards.map((card, i) => ({
+        id: feishuCfg.routes[i]?.id || ('r_' + Date.now() + '_' + i),
+        name: card.querySelector('.r-name').value.trim() || `推送路由 ${i + 1}`,
+        targetType: card.querySelector('.r-type').value,
+        targetNote: card.querySelector('.r-name').value.trim(),
+        webhookUrl: card.querySelector('.r-url').value.trim()
+      }));
+      feishuCfg.ai = {
+        baseUrl: $('#aiBaseUrl').value.trim(),
+        model: $('#aiModel').value.trim() || 'deepseek-chat',
+        apiKey: $('#aiApiKey').value.trim(),
+        projectContext: $('#aiProjectContext').value.trim()
+      };
+      try { localStorage.setItem('mepV40_feishuCfg', JSON.stringify(feishuCfg)); } catch {}
+      $('#feishuCfgModal').classList.remove('open');
+      showToast('飞书自动化路由与 AI 设置已保存');
+    };
+
+    $('#openPushModalBtn').onclick = openPushModal;
+    $('#closePushModalBtn').onclick = () => $('#pushModal').classList.remove('open');
+    $('#openCfgFromPushBtn').onclick = () => { $('#pushModal').classList.remove('open'); openFeishuCfgModal('routes'); };
+    $('#pushRouteSelect').onchange = refreshPushModalPreview;
+    $('#pushLangSelect').onchange = refreshPushModalPreview;
+    $('#pushExtraNote').oninput = refreshPushModalPreview;
+    $$('#pushPreviewTabs .filter-pill').forEach(b => b.onclick = () => {
+      $$('#pushPreviewTabs .filter-pill').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      pushPreviewMode = b.dataset.pmode;
+      refreshPushModalPreview();
+    });
+    $('#copyPushCardJsonBtn').onclick = () => {
+      const routeId = $('#pushRouteSelect').value;
+      const route = feishuCfg.routes.find(r => r.id === routeId) || feishuCfg.routes[0];
+      const payload = buildFeishuPayload(route, $('#pushLangSelect').value, $('#pushExtraNote').value.trim());
+      copyTextSafe(JSON.stringify(payload.feishu_card, null, 2));
+      showToast('已复制飞书原生表格卡片 JSON (Schema 2.0)');
+    };
+    $('#copyPushImgBtn').onclick = copyReportImageToClipboard;
+    $('#simulatePushBtn').onclick = () => executeFeishuPush(true);
+    $('#execFeishuPushBtn').onclick = () => executeFeishuPush(false);
+
+    // Date Navigation
     $('#globalDate').onchange = e => requestDateSwitch(e.target.value);
     $('#prevDayBtn').onclick = () => requestDateSwitch(dateOffset(-1, currentDate));
     $('#nextDayBtn').onclick = () => requestDateSwitch(dateOffset(1, currentDate));
@@ -3536,7 +5298,6 @@ Total Insulation - 25 Mtr`;
       $('#' + id).addEventListener('change', () => triggerDuctAnalyze(true));
     });
 
-    // Shortcut button in mini-summary to jump to editable detail table
     document.addEventListener('click', e => {
       const btn = e.target.closest('.open-detail-shortcut');
       if (!btn) return;
@@ -3645,7 +5406,7 @@ Total Insulation - 25 Mtr`;
     $('#exportPngBtn').onclick = exportDprPng;
     $('#copyTableBtn').onclick = () => {
       copyRichHtmlSafe(`<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;">${buildDprTableHtml(true)}</table>`, $('#dprPreviewTable').innerText);
-      showToast('已复制带样式 DPR 表格，可直接粘贴至飞书 / Excel');
+      showToast(`已复制带样式${PERIOD_META[activePeriod].cn}表格，可直接粘贴至飞书 / Excel`);
     };
     $('#exportDayCsvBtn').onclick = exportDayCsv;
 
@@ -3677,7 +5438,7 @@ Total Insulation - 25 Mtr`;
       try { localStorage.setItem('mepV30_baseline', JSON.stringify(baseline)); } catch {}
       $('#baselineModal').classList.remove('open');
       renderAll();
-      showToast('期初基数已保存，所有日期累计已实时重算');
+      showToast('期初基数已保存，所有周期累计已实时重算');
     };
 
     // History search & actions
@@ -3796,9 +5557,9 @@ Total Insulation - 25 Mtr`;
     };
 
     $('#backupJsonBtn').onclick = () => {
-      const payload = { version: '3.0', exportedAt: new Date().toISOString(), baseline, days: ledgerDays };
-      downloadBlob(JSON.stringify(payload, null, 2), `MEP_Ledger_Backup_v30_${dateOffset(0)}.json`, 'application/json');
-      showToast(`已备份全库 (${ledgerDays.length} 天主档 + 期初基数)`);
+      const payload = { version: '4.0', exportedAt: new Date().toISOString(), baseline, feishuCfg: { routes: feishuCfg.routes }, days: ledgerDays };
+      downloadBlob(JSON.stringify(payload, null, 2), `MEP_Ledger_Backup_v40_${dateOffset(0)}.json`, 'application/json');
+      showToast(`已备份全库 (${ledgerDays.length} 天主档 + 期初基数 + 飞书路由)`);
     };
 
     $('#restoreJsonBtn').onclick = () => $('#restoreFileInput').click();
@@ -3812,11 +5573,14 @@ Total Insulation - 25 Mtr`;
             baseline = { ...DEFAULT_BASELINE, ...data.baseline };
             try { localStorage.setItem('mepV30_baseline', JSON.stringify(baseline)); } catch {}
           }
+          if (data.feishuCfg?.routes && Array.isArray(data.feishuCfg.routes)) {
+            feishuCfg.routes = data.feishuCfg.routes;
+            try { localStorage.setItem('mepV40_feishuCfg', JSON.stringify(feishuCfg)); } catch {}
+          }
           let count = 0;
           if (Array.isArray(data.days)) {
             for (const day of data.days) { if (day.date) { await LedgerDB.put(day); count++; } }
           } else if (Array.isArray(data.archives)) {
-            // Backward compatibility: migrate v2.1 duct-only backup into v3.0 day records
             for (const a of data.archives) {
               if (!a.date) continue;
               const existing = ledgerDays.find(d => d.date === a.date);
@@ -3843,18 +5607,29 @@ Total Insulation - 25 Mtr`;
     };
 
     // =========================================================================
-    // 13. INITIALIZATION
+    // 16. INITIALIZATION
     // =========================================================================
     (async function init() {
-      // Populate Inch -> DN Reference Grids
       const dnHtml = INCH_DN_TABLE.map(x => `<div class="dn-chip">${x.inch} → <b>DN${x.dn}</b></div>`).join('');
       $('#chwDnRefGrid').innerHTML = dnHtml;
       $('#plumbDnRefGrid').innerHTML = dnHtml;
 
-      // Load Baseline from localStorage
       try {
         const savedBase = JSON.parse(localStorage.getItem('mepV30_baseline') || 'null');
         if (savedBase) baseline = { ...DEFAULT_BASELINE, ...savedBase };
+      } catch {}
+      try {
+        const savedFeishu = JSON.parse(localStorage.getItem('mepV40_feishuCfg') || 'null');
+        if (savedFeishu) {
+          feishuCfg = {
+            routes: Array.isArray(savedFeishu.routes) && savedFeishu.routes.length ? savedFeishu.routes : DEFAULT_FEISHU_CFG.routes,
+            ai: { ...DEFAULT_FEISHU_CFG.ai, ...(savedFeishu.ai || {}) }
+          };
+        }
+      } catch {}
+      try {
+        const savedLogs = JSON.parse(localStorage.getItem('mepV40_pushLogs') || '[]');
+        if (Array.isArray(savedLogs)) pushLogs = savedLogs;
       } catch {}
 
       await refreshLedgerFromDB();
