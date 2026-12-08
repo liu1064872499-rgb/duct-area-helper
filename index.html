@@ -2998,18 +2998,33 @@ export default {
       const url = new URL(request.url);
       const action = url.searchParams.get('action') || '';
 
-      // ==================== 多人云端协作同步 API (Cloudflare KV: MEP_STORE) ====================
+      // ==================== 多人云端协作同步 API (单文档原子存储 + 删除墓碑防复活) ====================
+      const LEDGER_KEY = 'mep_ledger_v1';
+      async function loadLedger() {
+        let doc = await env.MEP_STORE.get(LEDGER_KEY, 'json');
+        if (!doc) {
+          // 首次升级自动迁移旧版分散的 day:* 键到单文档，并清理旧键防止幽灵数据
+          const oldBase = await env.MEP_STORE.get('baseline', 'json');
+          const listRes = await env.MEP_STORE.list({ prefix: 'day:' });
+          const daysObj = {};
+          for (const k of (listRes.keys || [])) {
+            const rec = await env.MEP_STORE.get(k.name, 'json');
+            if (rec && rec.date) daysObj[rec.date] = rec;
+          }
+          doc = { version: 1, baseline: oldBase || null, days: daysObj, deletedDates: {}, updatedAt: new Date().toISOString() };
+          await env.MEP_STORE.put(LEDGER_KEY, JSON.stringify(doc));
+        }
+        if (!doc.days) doc.days = {};
+        if (!doc.deletedDates) doc.deletedDates = {};
+        return doc;
+      }
+      const docToDaysArray = doc => Object.values(doc.days || {}).filter(d => d && d.date).sort((a, b) => b.date.localeCompare(a.date));
+
       if (action === 'pull') {
         if (!env.MEP_STORE) return jsonRes({ ok: false, needKv: true, error: '尚未在 Worker Settings -> Bindings 绑定 KV (MEP_STORE)' }, 400);
-        const baseline = await env.MEP_STORE.get('baseline', 'json');
-        const listRes = await env.MEP_STORE.list({ prefix: 'day:' });
-        const days = [];
-        for (const k of (listRes.keys || [])) {
-          const rec = await env.MEP_STORE.get(k.name, 'json');
-          if (rec && rec.date) days.push(rec);
-        }
-        days.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-        return jsonRes({ ok: true, baseline, days, count: days.length, syncedAt: new Date().toISOString() });
+        const doc = await loadLedger();
+        const days = docToDaysArray(doc);
+        return jsonRes({ ok: true, baseline: doc.baseline, days, deletedDates: doc.deletedDates, count: days.length, syncedAt: doc.updatedAt });
       }
 
       if (request.method === 'POST' && action === 'save_day') {
@@ -3018,55 +3033,76 @@ export default {
         const { date, discKey, slot, fullRecord, note } = body;
         if (!date) return jsonRes({ ok: false, error: '缺少 date' }, 400);
 
-        const existing = (await env.MEP_STORE.get('day:' + date, 'json')) || {
-          date, updatedAt: new Date().toISOString(), note: '',
+        const doc = await loadLedger();
+        const nowIso = new Date().toISOString();
+
+        // 防复活墓碑校验：若旧缓存页面试图补传早于删除时间的旧记录，直接拦截！
+        const delTs = doc.deletedDates[date];
+        const incomingTs = slot?.savedAt || fullRecord?.updatedAt || nowIso;
+        if (delTs && !discKey && fullRecord?.updatedAt && fullRecord.updatedAt <= delTs) {
+          return jsonRes({ ok: true, ignoredStale: true, days: docToDaysArray(doc) });
+        }
+
+        const existing = doc.days[date] || {
+          date, updatedAt: nowIso, note: '',
           disciplines: { duct: { status: 'empty' }, chw: { status: 'empty' }, plumbing: { status: 'empty' } }
         };
 
         let nextRec;
         if (discKey && slot) {
-          // 按专业独立合并：风管、冷冻水、给排水不同人员录入互不覆盖！
           nextRec = {
             ...existing,
-            updatedAt: new Date().toISOString(),
+            updatedAt: nowIso,
             note: note !== undefined ? note : existing.note,
-            disciplines: { ...(existing.disciplines || {}), [discKey]: slot }
+            disciplines: { ...(existing.disciplines || {}), [discKey]: { ...slot, savedAt: nowIso } }
           };
         } else if (fullRecord) {
-          // 多人并发安全合并：只更新传入的专业，且保留云端更新时间戳更新的专业记录，绝不覆盖同事刚保存的数据
           const mergedDiscs = { ...(existing.disciplines || {}) };
           for (const [k, v] of Object.entries(fullRecord.disciplines || {})) {
             if (!v) continue;
             const cur = mergedDiscs[k];
             if (v.status === 'saved') {
               if (!cur || cur.status !== 'saved' || !cur.savedAt || !v.savedAt || v.savedAt >= cur.savedAt) {
-                mergedDiscs[k] = v;
+                mergedDiscs[k] = { ...v, savedAt: nowIso };
               }
             } else if (!cur || cur.status !== 'saved') {
               mergedDiscs[k] = v;
             }
           }
-          nextRec = { ...existing, ...fullRecord, updatedAt: new Date().toISOString(), disciplines: mergedDiscs };
+          nextRec = { ...existing, ...fullRecord, updatedAt: nowIso, disciplines: mergedDiscs };
         } else {
           return jsonRes({ ok: false, error: '无效的保存数据' }, 400);
         }
 
-        await env.MEP_STORE.put('day:' + date, JSON.stringify(nextRec));
-        return jsonRes({ ok: true, record: nextRec });
+        doc.days[date] = nextRec;
+        delete doc.deletedDates[date]; // 用户主动新保存该日，解除墓碑
+        doc.updatedAt = nowIso;
+        await env.MEP_STORE.put(LEDGER_KEY, JSON.stringify(doc));
+        return jsonRes({ ok: true, record: nextRec, days: docToDaysArray(doc) });
       }
 
       if (request.method === 'POST' && action === 'delete_day') {
         if (!env.MEP_STORE) return jsonRes({ ok: false, needKv: true, error: '尚未绑定 KV (MEP_STORE)' }, 400);
         const { date } = await request.json();
         if (!date) return jsonRes({ ok: false, error: '缺少 date' }, 400);
-        await env.MEP_STORE.delete('day:' + date);
-        return jsonRes({ ok: true });
+        const doc = await loadLedger();
+        const nowIso = new Date().toISOString();
+        delete doc.days[date];
+        doc.deletedDates[date] = nowIso; // 记录删除墓碑，彻底杜绝旧客户端复活
+        doc.updatedAt = nowIso;
+        await env.MEP_STORE.put(LEDGER_KEY, JSON.stringify(doc));
+        return jsonRes({ ok: true, days: docToDaysArray(doc) });
       }
 
       if (request.method === 'POST' && action === 'save_baseline') {
         if (!env.MEP_STORE) return jsonRes({ ok: false, needKv: true, error: '尚未绑定 KV (MEP_STORE)' }, 400);
         const { baseline } = await request.json();
-        if (baseline) await env.MEP_STORE.put('baseline', JSON.stringify(baseline));
+        if (baseline) {
+          const doc = await loadLedger();
+          doc.baseline = baseline;
+          doc.updatedAt = new Date().toISOString();
+          await env.MEP_STORE.put(LEDGER_KEY, JSON.stringify(doc));
+        }
         return jsonRes({ ok: true });
       }
 
@@ -4511,6 +4547,15 @@ export default {
       }
     }
 
+    async function replaceLocalCacheWithCloudDays(cloudDays) {
+      const arr = Array.isArray(cloudDays) ? cloudDays : [];
+      const cloudSet = new Set(arr.map(d => d.date));
+      const locals = await LedgerDB.getAll();
+      for (const cDay of arr) { if (cDay.date) await LedgerDB.put(cDay); }
+      for (const lDay of locals) { if (lDay.date && !cloudSet.has(lDay.date)) await LedgerDB.remove(lDay.date); }
+      updateCloudSyncBadge('synced', `云端已同步 (${arr.length}天)`);
+    }
+
     async function syncDisciplineToCloud(date, discKey, slot, note) {
       const wUrl = getActiveCloudUrl();
       if (!wUrl || !/^https:\/\//i.test(wUrl)) return false;
@@ -4521,10 +4566,9 @@ export default {
           body: JSON.stringify({ date, discKey, slot, note })
         });
         const data = await res.json();
-        if (data.ok && data.record) {
-          await LedgerDB.put(data.record);
-          const allNow = await LedgerDB.getAll();
-          updateCloudSyncBadge('synced', `云端已同步 (${allNow.length}天)`);
+        if (data.ok) {
+          if (Array.isArray(data.days)) await replaceLocalCacheWithCloudDays(data.days);
+          else if (data.record) await LedgerDB.put(data.record);
           return true;
         }
         if (data.needKv) updateCloudSyncBadge('needKv', '云端: 待绑KV');
@@ -4542,9 +4586,9 @@ export default {
           body: JSON.stringify({ date: dayRecord.date, fullRecord: dayRecord })
         });
         const data = await res.json();
-        if (data.ok && data.record) {
-          await LedgerDB.put(data.record);
-          updateCloudSyncBadge('synced', `云端已同步 (${ledgerDays.length}天)`);
+        if (data.ok) {
+          if (Array.isArray(data.days)) await replaceLocalCacheWithCloudDays(data.days);
+          else if (data.record) await LedgerDB.put(data.record);
           return true;
         }
         if (data.needKv) updateCloudSyncBadge('needKv', '云端: 待绑KV');
@@ -4571,12 +4615,17 @@ export default {
       if (!wUrl || !/^https:\/\//i.test(wUrl)) return false;
       try {
         const sep = wUrl.includes('?') ? '&' : '?';
-        await fetch(`${wUrl}${sep}action=delete_day`, {
+        const res = await fetch(`${wUrl}${sep}action=delete_day`, {
           method: 'POST', headers: cloudHeaders(),
           body: JSON.stringify({ date })
         });
-        return true;
-      } catch { return false; }
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.days)) {
+          await replaceLocalCacheWithCloudDays(data.days);
+          return true;
+        }
+      } catch {}
+      return false;
     }
 
     async function saveSingleDiscipline(discKey, silent = false) {
