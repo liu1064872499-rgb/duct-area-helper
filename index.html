@@ -3033,10 +3033,16 @@ export default {
             disciplines: { ...(existing.disciplines || {}), [discKey]: slot }
           };
         } else if (fullRecord) {
-          // 保存全部时，保留其他未知专业，仅更新传入的非空或已改动专业
+          // 多人并发安全合并：只更新传入的专业，且保留云端更新时间戳更新的专业记录，绝不覆盖同事刚保存的数据
           const mergedDiscs = { ...(existing.disciplines || {}) };
           for (const [k, v] of Object.entries(fullRecord.disciplines || {})) {
-            if (v && (v.status === 'saved' || !mergedDiscs[k] || mergedDiscs[k].status !== 'saved')) {
+            if (!v) continue;
+            const cur = mergedDiscs[k];
+            if (v.status === 'saved') {
+              if (!cur || cur.status !== 'saved' || !cur.savedAt || !v.savedAt || v.savedAt >= cur.savedAt) {
+                mergedDiscs[k] = v;
+              }
+            } else if (!cur || cur.status !== 'saved') {
               mergedDiscs[k] = v;
             }
           }
@@ -4475,31 +4481,19 @@ export default {
         const cloudDateSet = new Set(cloudDays.map(d => d.date));
         const localDays = await LedgerDB.getAll();
 
-        // 1. Download all cloud days into local IndexedDB
+        // Cloud is Single Source of Truth:
+        // 1. Write/update all cloud days into local IndexedDB
         for (const cDay of cloudDays) {
           if (!cDay.date) continue;
           await LedgerDB.put(cDay);
         }
-
-        // 2. Upload any local days that are missing from cloud!
-        let uploadedCount = 0, lastUpErr = '';
+        // 2. Remove local days that were deleted on cloud (prevents zombie resurrection when colleagues have the page open!)
         for (const lDay of localDays) {
           if (lDay.date && !cloudDateSet.has(lDay.date)) {
-            const up = await fetch(`${wUrl}${sep}action=save_day`, {
-              method: 'POST', headers: cloudHeaders(),
-              body: JSON.stringify({ date: lDay.date, fullRecord: lDay })
-            });
-            const upData = await up.json();
-            if (upData.ok) uploadedCount++;
-            else lastUpErr = upData.error || `HTTP ${up.status}`;
+            await LedgerDB.remove(lDay.date);
           }
         }
-        if (lastUpErr && uploadedCount === 0) {
-          updateCloudSyncBadge('needKv', '云端上传失败');
-          if (showMsg) showToast(`本地记录上传云端失败：${lastUpErr}`);
-          return false;
-        }
-        if (!data.baseline && localDays.length > 0) {
+        if (!data.baseline) {
           await fetch(`${wUrl}${sep}action=save_baseline`, {
             method: 'POST', headers: cloudHeaders(),
             body: JSON.stringify({ baseline })
@@ -4507,9 +4501,8 @@ export default {
         }
 
         await refreshLedgerFromDB();
-        const trueCloudCount = cloudDays.length + uploadedCount;
-        updateCloudSyncBadge('synced', `云端已同步 (${trueCloudCount}天)`);
-        if (showMsg) showToast(`同步完成：云端共 ${trueCloudCount} 天${uploadedCount ? `（刚补传 ${uploadedCount} 天）` : ''}`);
+        updateCloudSyncBadge('synced', `云端已同步 (${cloudDays.length}天)`);
+        if (showMsg) showToast(`已与云端对齐：共 ${cloudDays.length} 天归档记录`);
         return true;
       } catch (err) {
         updateCloudSyncBadge('offline', '云端: 本地模式');
@@ -4529,8 +4522,9 @@ export default {
         });
         const data = await res.json();
         if (data.ok && data.record) {
-          await LedgerDB.put(data.record); // Store the merged multi-user record locally too!
-          updateCloudSyncBadge('synced', `云端已同步 (${ledgerDays.length}天)`);
+          await LedgerDB.put(data.record);
+          const allNow = await LedgerDB.getAll();
+          updateCloudSyncBadge('synced', `云端已同步 (${allNow.length}天)`);
           return true;
         }
         if (data.needKv) updateCloudSyncBadge('needKv', '云端: 待绑KV');
@@ -4609,24 +4603,36 @@ export default {
     }
 
     async function saveAllDisciplinesForDay() {
+      const dirtyKeys = ['duct', 'chw', 'plumbing'].filter(k => dirtyFlags[k]);
+      const targetKeys = dirtyKeys.length ? dirtyKeys : ['duct', 'chw', 'plumbing'];
+
       let existing = ledgerDays.find(d => d.date === currentDate);
       const dayRecord = existing
         ? JSON.parse(JSON.stringify(existing))
         : { date: currentDate, updatedAt: new Date().toISOString(), note: workState.note || '', disciplines: { duct: { status: 'empty' }, chw: { status: 'empty' }, plumbing: { status: 'empty' } } };
 
-      ['duct', 'chw', 'plumbing'].forEach(k => {
-        dayRecord.disciplines[k] = buildDisciplineSlot(k);
+      const patchDiscs = {};
+      targetKeys.forEach(k => {
+        const slot = buildDisciplineSlot(k);
+        dayRecord.disciplines[k] = slot;
+        patchDiscs[k] = slot;
         dirtyFlags[k] = false;
-        savedStatus[k] = dayRecord.disciplines[k].status === 'saved';
+        savedStatus[k] = slot.status === 'saved';
       });
       dayRecord.updatedAt = new Date().toISOString();
       dayRecord.note = workState.note || dayRecord.note || '';
 
       await LedgerDB.put(dayRecord);
-      const cloudOk = await syncFullDayToCloud(dayRecord);
+      // Only send modified discipline(s) to cloud so other colleagues' disciplines on the same date are NEVER overwritten!
+      let cloudOk = false;
+      if (dirtyKeys.length === 1) {
+        cloudOk = await syncDisciplineToCloud(currentDate, dirtyKeys[0], patchDiscs[dirtyKeys[0]], dayRecord.note);
+      } else {
+        cloudOk = await syncFullDayToCloud({ date: currentDate, updatedAt: dayRecord.updatedAt, note: dayRecord.note, disciplines: patchDiscs });
+      }
       await refreshLedgerFromDB();
-      renderAll();
-      showToast(`已保存 ${currentDate} 全部专业数据${cloudOk ? '（已同步团队云端）' : ''}`);
+      loadDateIntoWorkspace(currentDate);
+      showToast(`已保存 ${currentDate} ${dirtyKeys.length ? '改动专业' : '全部专业'}数据${cloudOk ? '（已安全合并至云端）' : ''}`);
     }
 
     function loadDateIntoWorkspace(targetDate) {
@@ -6329,7 +6335,7 @@ export default {
           { label: '保存备注', cls: 'primary', style: 'padding:8px 14px', onClick: async val => { rec.note = val.trim(); await LedgerDB.put(rec); await syncFullDayToCloud(rec); await refreshLedgerFromDB(); showToast('已更新备注并自动同步云端'); } }
         ], { label: '归档备注', value: rec.note || '' });
       } else if (btn.classList.contains('h-del-btn')) {
-        openConfirmModal('删除当日主档', `确认删除 ${date} 的全部三专业归档记录吗？删除后后续日期的累计值将自动重算。`, [
+        openConfirmModal('删除云端当日主档', `确认删除 ${date} 的全部三专业归档记录吗？此操作将同步删除所有同事看到的该日记录，并自动重算后续累计值。`, [
           { label: '取消', cls: 'secondary' },
           { label: '确认删除', cls: 'outline-red', onClick: async () => { await LedgerDB.remove(date); await deleteDayFromCloud(date); await refreshLedgerFromDB(); renderAll(); showToast(`已删除 ${date} 主档并同步云端`); } }
         ]);
