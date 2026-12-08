@@ -1549,6 +1549,19 @@
               <button class="period-pill" data-period="annual">年报 Annual</button>
             </div>
             <div class="period-meta">
+              <div id="periodNavWrap" style="display:none;align-items:center;gap:4px;flex-wrap:wrap">
+                <button type="button" class="ghost" id="prevPeriodBtn" title="上一周期" style="padding:3px 7px;font-weight:700">‹</button>
+                <input type="month" id="periodMonthPicker" style="display:none;padding:3px 6px;border:1px solid var(--border-strong);border-radius:5px;font:600 12px inherit;color:var(--ink);background:#fff">
+                <select id="periodYearPicker" style="display:none"></select>
+                <select id="periodQuarterPicker" style="display:none">
+                  <option value="1">Q1 (1–3月)</option>
+                  <option value="2">Q2 (4–6月)</option>
+                  <option value="3">Q3 (7–9月)</option>
+                  <option value="4">Q4 (10–12月)</option>
+                </select>
+                <span id="periodWeekLabel" style="display:none;font-weight:600;color:var(--ink);padding:2px 6px;background:var(--surface);border:1px solid var(--border);border-radius:5px"></span>
+                <button type="button" class="ghost" id="nextPeriodBtn" title="下一周期" style="padding:3px 7px;font-weight:700">›</button>
+              </div>
               <span id="periodRangeText">统计区间：—</span>
               <select id="splitGranularity" title="对比拆分粒度" style="display:none"></select>
               <select id="mpAggMode" title="多日周期人力口径" style="display:none">
@@ -3284,6 +3297,7 @@ export default {
     let pushLogs = [];
     let ledgerDays = [];
     let currentDate = dateOffset(-1);
+    let reportAnchorDate = currentDate; // Independent anchor for weekly/monthly/quarterly/annual view!
     let activePeriod = 'daily'; // daily | weekly | monthly | quarterly | annual
     let splitGranularityMap = { weekly: 'day', monthly: 'week', quarterly: 'month', annual: 'quarter' };
     let pushPreviewMode = 'image'; // card | image
@@ -3925,7 +3939,7 @@ export default {
       if (snapshotDay) {
         return buildUnifiedLzGroupsForPeriod({ inRangeDays: [snapshotDay] });
       }
-      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const rep = computeReportForPeriod(activePeriod === 'daily' ? currentDate : reportAnchorDate, activePeriod);
       return buildUnifiedLzGroupsForPeriod(rep);
     }
 
@@ -4064,7 +4078,7 @@ export default {
     async function runOptionalLlmAnalysis() {
       const ai = feishuCfg.ai || {};
       const out = $('#aiLlmOutput');
-      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const rep = computeReportForPeriod(activePeriod === 'daily' ? currentDate : reportAnchorDate, activePeriod);
       const analytics = computeAiAnalytics(rep);
 
       if (!ai.baseUrl || !ai.apiKey) {
@@ -4243,7 +4257,7 @@ export default {
     }
 
     function buildFeishuPayload(route, lang = 'bilingual', extraNote = '') {
-      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const rep = computeReportForPeriod(activePeriod === 'daily' ? currentDate : reportAnchorDate, activePeriod);
       const analytics = computeAiAnalytics(rep);
       const pMeta = PERIOD_META[rep.periodType];
       const byKey = Object.fromEntries(rep.systems.map(s => [s.key, s]));
@@ -4339,7 +4353,7 @@ export default {
           showToast('请先为该目标填写飞书群 ID (oc_xxx) 或同事邮箱');
           return;
         }
-        const rep = computeReportForPeriod(currentDate, activePeriod);
+        const rep = computeReportForPeriod(activePeriod === 'daily' ? currentDate : reportAnchorDate, activePeriod);
         const canvas = renderReportToCanvas(rep);
         const imageBase64 = canvas.toDataURL('image/png');
         const idTypeMap = { worker_chat: 'chat_id', worker_email: 'email', worker_openid: 'open_id' };
@@ -4686,6 +4700,7 @@ export default {
 
     function loadDateIntoWorkspace(targetDate) {
       currentDate = targetDate;
+      if (activePeriod === 'daily') reportAnchorDate = currentDate;
       $('#globalDate').value = currentDate;
       const curRest = getRestDayInfo(currentDate);
       $('#drawerDateHint').innerHTML = curRest.isRest
@@ -4806,7 +4821,7 @@ export default {
     }
 
     function buildDprTableHtml(inline = false, snapshotDay = null, withFormulas = false) {
-      const ledger = computeReportForPeriod(snapshotDay ? snapshotDay.date : currentDate, snapshotDay ? 'daily' : activePeriod, snapshotDay);
+      const ledger = computeReportForPeriod(snapshotDay ? snapshotDay.date : (activePeriod === 'daily' ? currentDate : reportAnchorDate), snapshotDay ? 'daily' : activePeriod, snapshotDay);
       const isDaily = ledger.periodType === 'daily';
       const mode = $('#dprMode').value;
       const showIns = $('#showInsRows').checked;
@@ -5202,13 +5217,42 @@ export default {
       $('#plumbMiniSum').innerHTML = `<span>管道安装：<b style="color:var(--plumb)">${formatArea(sPlumb.completedQty)} m</b></span><span>保温：<b style="color:var(--green)">${formatArea(sPlumb.insulationQty)} m</b></span><span>辅项：<b>${sPlumb.auxCount} 项</b></span><span>人数：<b>${sPlumb.mpTotal}</b></span>${buildDnBadges(workState.plumbing.items, 'plumbing')}`;
 
       // Active Period Report
-      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const rep = computeReportForPeriod(activePeriod === 'daily' ? currentDate : reportAnchorDate, activePeriod);
       const pMeta = PERIOD_META[activePeriod];
       const rByK = Object.fromEntries(rep.systems.map(s => [s.key, s]));
 
       $('#activePeriodBadge').textContent = `当前视图：${pMeta.cn} (${rep.rangeLabel})`;
-      $('#periodRangeText').textContent = `统计区间：${rep.rangeLabel} · 含 ${rep.activeDayCount} 天记录`;
+      $('#periodRangeText').textContent = activePeriod === 'daily'
+        ? `统计区间：${rep.rangeLabel} · 含 ${rep.activeDayCount} 天记录`
+        : `含 ${rep.activeDayCount} 天记录 (${rep.startDate} ~ ${rep.endDate})`;
       $('#mpAggMode').style.display = 'none';
+
+      // Sync period-specific selector UI (Week / Month / Quarter / Year)
+      const navWrap = $('#periodNavWrap');
+      const mPick = $('#periodMonthPicker');
+      const yPick = $('#periodYearPicker');
+      const qPick = $('#periodQuarterPicker');
+      const wLbl = $('#periodWeekLabel');
+      if (activePeriod === 'daily') {
+        navWrap.style.display = 'none';
+      } else {
+        navWrap.style.display = 'inline-flex';
+        const ad = new Date(reportAnchorDate + 'T12:00:00');
+        const ay = ad.getFullYear(), am = ad.getMonth() + 1, aq = Math.floor(ad.getMonth() / 3) + 1;
+        // Populate year options (2024..2030 + any years in ledger)
+        const yrs = new Set([2024, 2025, 2026, 2027, 2028, 2029, 2030, ay]);
+        ledgerDays.forEach(d => { const yy = Number((d.date || '').slice(0, 4)); if (yy > 2000) yrs.add(yy); });
+        yPick.innerHTML = [...yrs].sort().map(y => `<option value="${y}" ${y === ay ? 'selected' : ''}>${y} 年</option>`).join('');
+
+        mPick.style.display = activePeriod === 'monthly' ? 'inline-block' : 'none';
+        yPick.style.display = (activePeriod === 'quarterly' || activePeriod === 'annual') ? 'inline-block' : 'none';
+        qPick.style.display = activePeriod === 'quarterly' ? 'inline-block' : 'none';
+        wLbl.style.display = activePeriod === 'weekly' ? 'inline-block' : 'none';
+
+        if (activePeriod === 'monthly') mPick.value = `${ay}-${String(am).padStart(2, '0')}`;
+        if (activePeriod === 'quarterly') qPick.value = String(aq);
+        if (activePeriod === 'weekly') wLbl.textContent = `${ay} 第 ${getIsoWeekNumber(ad)} 周`;
+      }
       const splitSel = $('#splitGranularity');
       if (activePeriod === 'daily') {
         splitSel.style.display = 'none';
@@ -5490,7 +5534,7 @@ export default {
     // 13. EXPORTS (Period-Aware Excel, High-Res PNG, CSV, Backup)
     // =========================================================================
     function exportDprExcel(snapshotDay = null) {
-      const rep = computeReportForPeriod(snapshotDay ? snapshotDay.date : currentDate, snapshotDay ? 'daily' : activePeriod, snapshotDay);
+      const rep = computeReportForPeriod(snapshotDay ? snapshotDay.date : (activePeriod === 'daily' ? currentDate : reportAnchorDate), snapshotDay ? 'daily' : activePeriod, snapshotDay);
       const pMeta = PERIOD_META[rep.periodType];
       const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>MEP Progress Report</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;">${buildDprTableHtml(true, snapshotDay, true)}</table></body></html>`;
       downloadBlob('\ufeff' + html, `${pMeta.filePrefix}_${rep.shortTag}.xls`, 'application/vnd.ms-excel;charset=utf-8');
@@ -5615,14 +5659,14 @@ export default {
     }
 
     function exportDprPng() {
-      const ledger = computeReportForPeriod(currentDate, activePeriod);
+      const ledger = computeReportForPeriod(activePeriod === 'daily' ? currentDate : reportAnchorDate, activePeriod);
       const pMeta = PERIOD_META[ledger.periodType];
       const canvas = renderReportToCanvas(ledger);
       canvas.toBlob(b => { if (b) { downloadBlob(b, `${pMeta.filePrefix}_${ledger.shortTag}.png`, 'image/png'); showToast(`已导出高清 ${pMeta.cn} PNG`); } });
     }
 
     async function copyReportImageToClipboard() {
-      const ledger = computeReportForPeriod(currentDate, activePeriod);
+      const ledger = computeReportForPeriod(activePeriod === 'daily' ? currentDate : reportAnchorDate, activePeriod);
       const pMeta = PERIOD_META[ledger.periodType];
       const canvas = renderReportToCanvas(ledger);
       canvas.toBlob(async blob => {
@@ -5640,7 +5684,7 @@ export default {
     }
 
     function exportDayCsv() {
-      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const rep = computeReportForPeriod(activePeriod === 'daily' ? currentDate : reportAnchorDate, activePeriod);
       const pMeta = PERIOD_META[rep.periodType];
       const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const header = ['日期', '专业', '楼层', '区域/墙号', '系统/类型', '公称直径(DN)/规格', '安装量', '单位', '保温量', '辅项数量', '辅项单位', '原文'];
@@ -5791,7 +5835,7 @@ export default {
       const route = feishuCfg.routes.find(r => r.id === routeId) || feishuCfg.routes[0];
       const lang = $('#pushLangSelect').value;
       const note = $('#pushExtraNote').value.trim();
-      const rep = computeReportForPeriod(currentDate, activePeriod);
+      const rep = computeReportForPeriod(activePeriod === 'daily' ? currentDate : reportAnchorDate, activePeriod);
       const analytics = computeAiAnalytics(rep);
       const payload = buildFeishuPayload(route, lang, note);
 
@@ -5905,11 +5949,45 @@ export default {
     $$('#mainTabs .tab').forEach(b => b.onclick = () => switchMainTab(b.dataset.tab));
     $('#archiveCountPill').onclick = () => switchMainTab('historyPanel');
 
-    // Period switcher & AI controls
+    // Period switcher & independent Period Navigator (Week / Month / Quarter / Year)
+    function shiftReportPeriod(dir) {
+      const d = new Date(reportAnchorDate + 'T12:00:00');
+      const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      if (activePeriod === 'weekly') { d.setDate(d.getDate() + dir * 7); }
+      else if (activePeriod === 'monthly') { d.setDate(1); d.setMonth(d.getMonth() + dir); }
+      else if (activePeriod === 'quarterly') { d.setDate(1); d.setMonth(d.getMonth() + dir * 3); }
+      else if (activePeriod === 'annual') { d.setDate(1); d.setFullYear(d.getFullYear() + dir); }
+      reportAnchorDate = iso(d);
+      $('#aiLlmOutput').classList.remove('visible');
+      renderAll();
+    }
+    $('#prevPeriodBtn').onclick = () => shiftReportPeriod(-1);
+    $('#nextPeriodBtn').onclick = () => shiftReportPeriod(1);
+    $('#periodMonthPicker').onchange = e => {
+      if (e.target.value) { reportAnchorDate = `${e.target.value}-01`; $('#aiLlmOutput').classList.remove('visible'); renderAll(); }
+    };
+    $('#periodYearPicker').onchange = () => {
+      const y = Number($('#periodYearPicker').value);
+      const q = activePeriod === 'quarterly' ? Number($('#periodQuarterPicker').value) : 1;
+      const m = String((q - 1) * 3 + 1).padStart(2, '0');
+      reportAnchorDate = `${y}-${m}-01`;
+      $('#aiLlmOutput').classList.remove('visible');
+      renderAll();
+    };
+    $('#periodQuarterPicker').onchange = () => {
+      const y = Number($('#periodYearPicker').value);
+      const q = Number($('#periodQuarterPicker').value);
+      const m = String((q - 1) * 3 + 1).padStart(2, '0');
+      reportAnchorDate = `${y}-${m}-01`;
+      $('#aiLlmOutput').classList.remove('visible');
+      renderAll();
+    };
+
     $$('#periodPills .period-pill').forEach(b => b.onclick = () => {
       $$('#periodPills .period-pill').forEach(x => x.classList.remove('active'));
       b.classList.add('active');
       activePeriod = b.dataset.period;
+      if (activePeriod === 'daily') reportAnchorDate = currentDate;
       $('#aiLlmOutput').classList.remove('visible');
       renderAll();
     });
