@@ -1315,7 +1315,7 @@
 
       <div class="header-right">
         <button class="outline-feishu" id="openFeishuCfgBtn">飞书自动化 &amp; AI设置</button>
-        <button class="outline-primary" id="openBaselineBtn">期初基数</button>
+        <button class="outline-primary" id="openBaselineBtn">基数与休息日</button>
         <button class="ghost" id="quickBackupBtn" title="导出全库 JSON 备份（升级/换电脑零丢失）">备份数据</button>
         <span class="pill clickable" id="archiveCountPill" title="查看历史归档">已归档 0 天</span>
         <button class="success" id="saveAllDayBtn">保存本日全部</button>
@@ -2095,6 +2095,28 @@
           </tbody>
         </table>
       </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+        <div style="font-size:13px;font-weight:650;color:var(--ink);margin-bottom:6px">工作日历与节假日设置（休息日不计计划，加班只算实际产出）</div>
+        <p style="margin-bottom:8px">默认<b>每周五休息</b>（沙特/中东项目标准）。休息日与节假日的当日计划量自动为 <b>0</b>，不计入周/月/季/年计划基数；若当天现场安排了加班并录入数据，实际完成量与工日照常计入总产出并自动标记「休·加班」。</p>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px" id="restWeekdayBoxes">
+          <span style="font-size:12px;font-weight:600;color:var(--ink-2)">每周固定休息日：</span>
+          <label class="toggle-label"><input type="checkbox" value="5" class="rest-wd-cb" checked><span>周五 (Fri)</span></label>
+          <label class="toggle-label"><input type="checkbox" value="6" class="rest-wd-cb"><span>周六 (Sat)</span></label>
+          <label class="toggle-label"><input type="checkbox" value="0" class="rest-wd-cb"><span>周日 (Sun)</span></label>
+          <label class="toggle-label"><input type="checkbox" value="1" class="rest-wd-cb"><span>周一</span></label>
+          <label class="toggle-label"><input type="checkbox" value="2" class="rest-wd-cb"><span>周二</span></label>
+          <label class="toggle-label"><input type="checkbox" value="3" class="rest-wd-cb"><span>周三</span></label>
+          <label class="toggle-label"><input type="checkbox" value="4" class="rest-wd-cb"><span>周四</span></label>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <input type="date" id="addHolidayDateInput" style="padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font:12.5px inherit">
+          <input type="text" id="addHolidayNameInput" placeholder="节日名称（选填，如 开斋节 / 沙特国庆）" style="flex:1;min-width:180px;padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font:12.5px inherit">
+          <button type="button" class="outline-primary" id="addHolidayBtn">+ 添加节假日</button>
+          <button type="button" class="ghost" id="clearHolidaysBtn">清空节假日</button>
+        </div>
+        <div id="holidayTagList" style="display:flex;flex-wrap:wrap;gap:5px;min-height:24px"></div>
+      </div>
+
       <div class="modal-actions">
         <button class="ghost" id="resetBaselineBtn">恢复默认示例基数</button>
         <button class="secondary" id="cancelBaselineBtn">取消</button>
@@ -2919,7 +2941,11 @@ Total Insulation - 25 Mtr`;
       baselineDate: dateOffset(-5),
       plumbing: { totalQty: 223676, baselineCum: 19265,    defaultPlanned: 129.5, unit: 'm' },
       duct:     { totalQty: 195445, baselineCum: 12509.97, defaultPlanned: 50.4,  unit: 'm²' },
-      chw:      { totalQty: 83824,  baselineCum: 3703.04,  defaultPlanned: 22,    unit: 'm' }
+      chw:      { totalQty: 83824,  baselineCum: 3703.04,  defaultPlanned: 22,    unit: 'm' },
+      workCalendar: {
+        restWeekdays: [5], // Default Friday off (Middle East / Saudi Arabia)
+        holidays: []       // [{ date: 'YYYY-MM-DD', name: '...' }]
+      }
     };
 
     const CLOUDFLARE_WORKER_SOURCE = `// MEP AI 工程进度报表 -> 飞书原版高清图卡片直推中转 (Cloudflare Worker)
@@ -3447,26 +3473,66 @@ export default {
       return mn === mx ? String(mn) : `${mn}–${mx}`;
     }
 
+    function getWorkCalendar() {
+      const wc = baseline.workCalendar || {};
+      return {
+        restWeekdays: Array.isArray(wc.restWeekdays) ? wc.restWeekdays : [5],
+        holidays: Array.isArray(wc.holidays) ? wc.holidays : []
+      };
+    }
+
+    function getRestDayInfo(isoDate) {
+      if (!isoDate) return { isRest: false, reason: '' };
+      const wc = getWorkCalendar();
+      const hol = wc.holidays.find(h => (typeof h === 'string' ? h : h.date) === isoDate);
+      if (hol) {
+        const nm = typeof hol === 'string' ? '节假日' : (hol.name || '节假日');
+        return { isRest: true, isHoliday: true, reason: nm };
+      }
+      const dow = new Date(isoDate + 'T12:00:00').getDay();
+      if (wc.restWeekdays.includes(dow)) {
+        return { isRest: true, isHoliday: false, reason: '休' };
+      }
+      return { isRest: false, isHoliday: false, reason: '' };
+    }
+
     function calendarDayCount(startIso, endIso) {
       const s = new Date(startIso + 'T12:00:00');
       const e = new Date(endIso + 'T12:00:00');
       return Math.max(1, Math.round((e - s) / 86400000) + 1);
     }
 
-    // Period Planned = full calendar days in [startIso, endIso]: use saved day's plannedQty if logged, else baseline[k].defaultPlanned
+    function countScheduledWorkDays(startIso, endIso) {
+      const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const s = new Date(startIso + 'T12:00:00');
+      const e = new Date(endIso + 'T12:00:00');
+      let count = 0;
+      for (let cur = new Date(s); cur <= e; cur.setDate(cur.getDate() + 1)) {
+        if (!getRestDayInfo(iso(cur)).isRest) count++;
+      }
+      return count;
+    }
+
+    // Period Planned = sum across scheduled workdays in [startIso, endIso]; rest days & holidays ALWAYS have Planned = 0 (overtime = pure catch-up!)
     function computeFullCalendarPlanned(startIso, endIso, discKey, daysInRange) {
-      const totalDays = calendarDayCount(startIso, endIso);
+      const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
       const defPlan = Number(baseline[discKey]?.defaultPlanned) || 0;
-      let loggedCount = 0, loggedPlanSum = 0;
-      daysInRange.forEach(d => {
-        const slot = d.disciplines?.[discKey];
-        if (slot && slot.status === 'saved') {
-          loggedCount++;
-          loggedPlanSum += Number(slot.plannedQty) || defPlan;
+      const dayMap = new Map((daysInRange || []).map(d => [d.date, d]));
+      const s = new Date(startIso + 'T12:00:00');
+      const e = new Date(endIso + 'T12:00:00');
+      let sum = 0;
+      for (let cur = new Date(s); cur <= e; cur.setDate(cur.getDate() + 1)) {
+        const dStr = iso(cur);
+        if (getRestDayInfo(dStr).isRest) continue; // Rest day / holiday => Planned = 0
+        const rec = dayMap.get(dStr);
+        const slot = rec?.disciplines?.[discKey];
+        if (slot && slot.status === 'saved' && Number.isFinite(Number(slot.plannedQty))) {
+          sum += Number(slot.plannedQty);
+        } else {
+          sum += defPlan;
         }
-      });
-      const unloggedDays = Math.max(0, totalDays - loggedCount);
-      return Number(formatCleanNum(loggedPlanSum + unloggedDays * defPlan));
+      }
+      return Number(formatCleanNum(sum));
     }
 
     function buildSubPeriodBuckets(startDate, endDate, granularity, inRangeDays) {
@@ -3481,7 +3547,9 @@ export default {
         if (spanDays <= 14) {
           for (let cur = new Date(sDt); cur <= eDt; cur.setDate(cur.getDate() + 1)) {
             const dStr = iso(cur);
-            buckets.push({ key: dStr, label: `${dStr.slice(5)} (${['日','一','二','三','四','五','六'][cur.getDay()]})`, start: dStr, end: dStr, isSingleDay: true });
+            const ri = getRestDayInfo(dStr);
+            const dayTag = ri.isRest ? ` [${ri.reason}]` : '';
+            buckets.push({ key: dStr, label: `${dStr.slice(5)} (${['日','一','二','三','四','五','六'][cur.getDay()]})${dayTag}`, start: dStr, end: dStr, isSingleDay: true, isRestDay: ri.isRest, restReason: ri.reason });
           }
         } else {
           const loggedDates = [...new Set(inRangeDays.filter(d =>
@@ -3577,6 +3645,7 @@ export default {
       const mergedDays = snapshotDay ? ledgerDays.filter(d => d.date !== snapshotDay.date).concat([snapshotDay]) : getMergedDayRecords();
       const inRangeDays = mergedDays.filter(d => d.date >= bounds.startDate && d.date <= bounds.endDate);
       const calendarDays = calendarDayCount(bounds.startDate, bounds.endDate);
+      const scheduledWorkDays = countScheduledWorkDays(bounds.startDate, bounds.endDate);
       const activeDayCount = inRangeDays.filter(d =>
         d.disciplines?.duct?.status === 'saved' || d.disciplines?.chw?.status === 'saved' || d.disciplines?.plumbing?.status === 'saved'
       ).length;
@@ -3605,36 +3674,39 @@ export default {
         });
 
         let periodPlanned = 0, periodCompleted = 0, periodIns = 0;
-        let periodForemanDays = 0, periodLaborDays = 0, periodAux = 0, discActiveDays = 0;
+        let periodForemanDays = 0, periodLaborDays = 0, periodAux = 0, discActiveDays = 0, overtimeDays = 0;
         let periodIncrementAfterBase = 0;
         const fVals = [], lVals = [], tVals = [];
 
         if (bounds.periodType === 'daily') {
+          const isTodayRest = getRestDayInfo(bounds.startDate).isRest;
           const dayRec = inRangeDays[0];
           const slot = dayRec?.disciplines?.[k];
           if (slot && slot.status === 'saved') {
-            periodPlanned = Number(slot.plannedQty) || 0;
+            periodPlanned = isTodayRest ? 0 : (Number(slot.plannedQty) || 0);
             periodCompleted = Number(slot.completedQty) || 0;
             periodIns = Number(slot.insulationQty) || 0;
             periodForemanDays = Number(slot.foreman) || 0;
             periodLaborDays = Number(slot.labor) || 0;
             periodAux = Number(slot.auxCount) || 0;
             discActiveDays = 1;
+            if (isTodayRest && (periodCompleted > 0 || periodForemanDays + periodLaborDays > 0)) overtimeDays = 1;
             fVals.push(periodForemanDays);
             lVals.push(periodLaborDays);
             tVals.push(periodForemanDays + periodLaborDays);
           } else {
-            const liveSum = snapshotDay ? { plannedQty: b.defaultPlanned } : summarizeLiveDiscipline(k);
-            periodPlanned = Number(liveSum.plannedQty) || b.defaultPlanned;
+            const liveSum = snapshotDay ? { plannedQty: isTodayRest ? 0 : b.defaultPlanned } : summarizeLiveDiscipline(k);
+            periodPlanned = isTodayRest ? 0 : (Number(liveSum.plannedQty) || b.defaultPlanned);
           }
           if (!baseDate || bounds.startDate > baseDate) periodIncrementAfterBase = periodCompleted;
         } else {
-          // Period Planned ALWAYS accumulates across the full calendar period using baseline daily plan!
+          // Period Planned accumulates ONLY across scheduled workdays (rest days & holidays = 0)!
           periodPlanned = computeFullCalendarPlanned(bounds.startDate, bounds.endDate, k, inRangeDays);
           inRangeDays.forEach(day => {
             const slot = day.disciplines?.[k];
             if (slot && slot.status === 'saved') {
               discActiveDays++;
+              if (getRestDayInfo(day.date).isRest) overtimeDays++;
               periodCompleted += Number(slot.completedQty) || 0;
               periodIns += Number(slot.insulationQty) || 0;
               const f = Number(slot.foreman) || 0;
@@ -3676,7 +3748,7 @@ export default {
           foremanMax: fVals.length ? Math.max(...fVals) : 0,
           laborMin: lVals.length ? Math.min(...lVals) : 0,
           laborMax: lVals.length ? Math.max(...lVals) : 0,
-          manDaysTotal: mpTotalDays, activeDays: discActiveDays, prod
+          manDaysTotal: mpTotalDays, activeDays: discActiveDays, overtimeDays, prod
         };
       });
 
@@ -3685,6 +3757,7 @@ export default {
       return {
         ...bounds,
         calendarDays,
+        scheduledWorkDays,
         splitGranularity,
         activeDayCount,
         inRangeDays,
@@ -3818,15 +3891,18 @@ export default {
           const outputs = subs.map(b => b.byDisc[s.key].completed);
           const maxOut = Math.max(...outputs), minOut = Math.min(...outputs);
           const peakSub = subs[outputs.indexOf(maxOut)].label;
-          const idleDays = rep.calendarDays - s.activeDays;
+          const regularActiveDays = Math.max(0, s.activeDays - (s.overtimeDays || 0));
+          const idleDays = Math.max(0, rep.scheduledWorkDays - regularActiveDays);
+          const otZh = s.overtimeDays ? `（含休息日加班 ${s.overtimeDays} 天）` : '';
+          const otEn = s.overtimeDays ? ` (incl. ${s.overtimeDays}d OT)` : '';
           const diagZh = s.variance < 0 && idleDays > 0
-            ? `有 ${idleDays} 天无施工记录，是欠产主因`
+            ? `应施工 ${rep.scheduledWorkDays} 天中有 ${idleDays} 天未施工，是欠产主因`
             : (s.variance < 0 ? `出勤充足但工效偏低（${s.prod.toFixed(1)}），需核查待料或工作面` : `超额完成计划，高产期在 ${peakSub}`);
           const diagEn = s.variance < 0 && idleDays > 0
-            ? `${idleDays} non-working day(s) drove the shortfall`
+            ? `${idleDays} missed workday(s) out of ${rep.scheduledWorkDays} scheduled drove the shortfall`
             : (s.variance < 0 ? `low productivity (${s.prod.toFixed(1)}) despite attendance — check materials/workfront` : `ahead of plan, peak output at ${peakSub}`);
-          const zhItem = `【${s.label}】施工 ${s.activeDays}/${rep.calendarDays} 天，累计 ${s.manDaysTotal} 工日（峰值 ${s.peakHeadcount} 人），总偏差 ${s.variance >= 0 ? '+' : ''}${formatCleanNum(s.variance)} ${s.unit}；${diagZh}。`;
-          const enItem = `[${s.label}] Active ${s.activeDays}/${rep.calendarDays}d, ${s.manDaysTotal} man-days (peak ${s.peakHeadcount}), variance ${s.variance >= 0 ? '+' : ''}${formatCleanNum(s.variance)} ${s.unit}; ${diagEn}.`;
+          const zhItem = `【${s.label}】实干 ${s.activeDays}/${rep.scheduledWorkDays} 应施工天${otZh}，累计 ${s.manDaysTotal} 工日（峰值 ${s.peakHeadcount} 人），总偏差 ${s.variance >= 0 ? '+' : ''}${formatCleanNum(s.variance)} ${s.unit}；${diagZh}。`;
+          const enItem = `[${s.label}] Active ${s.activeDays}/${rep.scheduledWorkDays} workdays${otEn}, ${s.manDaysTotal} man-days (peak ${s.peakHeadcount}), variance ${s.variance >= 0 ? '+' : ''}${formatCleanNum(s.variance)} ${s.unit}; ${diagEn}.`;
           discTrendsZh.push(zhItem);
           discTrendsEn.push(enItem);
           alerts.push({ level: s.variance < 0 ? 'warn' : 'good', zh: zhItem, en: enItem });
@@ -3971,7 +4047,7 @@ export default {
           ];
       const mpRows = rep.systems.map(s => ({
         sys: s.mpLabel,
-        days: `${s.activeDays}/${rep.calendarDays}`,
+        days: `${s.activeDays}/${rep.scheduledWorkDays}${s.overtimeDays ? ` (+${s.overtimeDays}OT)` : ''}`,
         foreman: String(s.foreman),
         labor: String(s.labor),
         total: String(s.mpTotal),
@@ -4313,7 +4389,10 @@ export default {
     function loadDateIntoWorkspace(targetDate) {
       currentDate = targetDate;
       $('#globalDate').value = currentDate;
-      $('#drawerDateHint').textContent = `当前日期：${currentDate}`;
+      const curRest = getRestDayInfo(currentDate);
+      $('#drawerDateHint').innerHTML = curRest.isRest
+        ? `当前日期：${esc(currentDate)} <span class="tag estimate">${esc(curRest.reason)} · 计划为0，录入即算加班</span>`
+        : `当前日期：${esc(currentDate)}`;
 
       const rec = ledgerDays.find(d => d.date === currentDate);
       workState.note = rec?.note || '';
@@ -4333,7 +4412,7 @@ export default {
         savedStatus.duct = true;
       } else {
         workState.duct.sourceText = '';
-        workState.duct.plannedQty = baseline.duct.defaultPlanned;
+        workState.duct.plannedQty = curRest.isRest ? 0 : baseline.duct.defaultPlanned;
         workState.duct.foreman = 4;
         workState.duct.manualLabor = 18;
         workState.duct.rowOverrides = {};
@@ -4361,7 +4440,7 @@ export default {
           savedStatus[k] = true;
         } else {
           workState[k].sourceText = '';
-          workState[k].plannedQty = baseline[k].defaultPlanned;
+          workState[k].plannedQty = curRest.isRest ? 0 : baseline[k].defaultPlanned;
           workState[k].foreman = k === 'chw' ? 1 : 5;
           workState[k].labor = k === 'chw' ? 4 : 32;
           workState[k].manpowerAutoTotal = null;
@@ -4558,7 +4637,7 @@ export default {
           const sRow = sysRowMap[r.key];
           html += `<tr>
             ${td('dpr-left', sHdr, esc(r.mpLabel))}
-            ${td('dpr-data', sData, `${r.activeDays}/${ledger.calendarDays}`)}
+            ${td('dpr-data', sData, `${r.activeDays}/${ledger.scheduledWorkDays}${r.overtimeDays ? ` (含加班${r.overtimeDays}天)` : ''}`)}
             ${td('dpr-data', sData, r.foreman)}
             ${td('dpr-data', sData, r.labor)}
             ${fTd('dpr-data', sData, r.manDaysTotal, `=C${rowNum}+D${rowNum}`, '0')}
@@ -4596,8 +4675,9 @@ export default {
               const d = b.byDisc[sys.key];
               const vStr = `${d.variance >= 0 ? '+' : ''}${formatCleanNum(d.variance)}`;
               const vCol = d.variance >= 0 ? 'color:#15803d;font-weight:700;' : 'color:#b91c1c;font-weight:700;';
+              const rowLbl = b.isRestDay && d.activeDays > 0 ? `${b.label.replace(/\]$/, '·加班]')}` : b.label;
               html += `<tr>
-                ${td('dpr-left', sHdr, esc(b.label))}
+                ${td('dpr-left', sHdr, esc(rowLbl))}
                 ${td('dpr-data', sData, formatCleanNum(d.planned))}
                 ${td('dpr-data', sData, formatCleanNum(d.completed))}
                 ${inline ? fTd('dpr-data', sData + vCol, vStr, `=C${rowNum}-B${rowNum}`, '+0.##;-0.##;0') : `<td class="dpr-data" style="${vCol}">${vStr}</td>`}
@@ -5141,7 +5221,7 @@ export default {
         rows.push({ type: 'subhead', text: `${pMetaEn} Manpower Summary (${pMetaCn}累计工日与单日最高人力)` });
         rows.push({ type: 'hdr', cells: ['Mech. System', 'Work Days', 'Foreman Man-days', 'Labor Man-days', 'Total Man-days', 'Max Daily Staff', 'Productivity'] });
         ledger.systems.forEach(r => {
-          rows.push({ type: 'plain-row', cells: [r.mpLabel, `${r.activeDays}/${ledger.calendarDays}`, String(r.foreman), String(r.labor), String(r.manDaysTotal), String(r.peakHeadcount), r.prod.toFixed(1)], firstBlue: true });
+          rows.push({ type: 'plain-row', cells: [r.mpLabel, `${r.activeDays}/${ledger.scheduledWorkDays}${r.overtimeDays ? ` (+${r.overtimeDays}OT)` : ''}`, String(r.foreman), String(r.labor), String(r.manDaysTotal), String(r.peakHeadcount), r.prod.toFixed(1)], firstBlue: true });
         });
         if (ledger.subPeriods && ledger.subPeriods.length > 0) {
           const gLbl = GRANULARITY_LABELS[ledger.splitGranularity];
@@ -5387,7 +5467,7 @@ export default {
         : '<tr><th>Mech. System</th><th>有效施工天</th><th>工长累计工日</th><th>工人累计工日</th><th>合计总工日</th><th>单日最高人数</th><th>实际工效</th></tr>';
       const mpRows = rep.systems.map(s => isDaily
         ? `<tr><td><b>${esc(s.mpLabel)}</b></td><td>${s.foreman}</td><td>${s.labor}</td><td>${s.mpTotal}</td><td><b>${s.prod.toFixed(1)}</b></td></tr>`
-        : `<tr><td><b>${esc(s.mpLabel)}</b></td><td>${s.activeDays}/${rep.calendarDays}</td><td>${s.foreman}</td><td>${s.labor}</td><td><b>${s.manDaysTotal}</b></td><td><b>${s.peakHeadcount}</b></td><td><b>${s.prod.toFixed(1)}</b></td></tr>`
+        : `<tr><td><b>${esc(s.mpLabel)}</b></td><td>${s.activeDays}/${rep.scheduledWorkDays}${s.overtimeDays ? ` (+${s.overtimeDays}加班)` : ''}</td><td>${s.foreman}</td><td>${s.labor}</td><td><b>${s.manDaysTotal}</b></td><td><b>${s.peakHeadcount}</b></td><td><b>${s.prod.toFixed(1)}</b></td></tr>`
       ).join('');
 
       return `<div class="feishu-card-preview">
@@ -5883,7 +5963,20 @@ export default {
     };
     $('#exportDayCsvBtn').onclick = exportDayCsv;
 
-    // Baseline Modal
+    // Baseline & Workday Calendar Modal
+    let tempHolidays = [];
+    const renderHolidayTags = () => {
+      const box = $('#holidayTagList');
+      if (!tempHolidays.length) {
+        box.innerHTML = '<span style="font-size:11.5px;color:var(--muted)">暂未添加额外节假日（默认仅排除上方勾选的每周固定休息日）</span>';
+        return;
+      }
+      box.innerHTML = tempHolidays
+        .slice().sort((a, b) => a.date.localeCompare(b.date))
+        .map(h => `<span class="tag estimate" style="display:inline-flex;align-items:center;gap:4px">${esc(h.date)}${h.name ? ' · ' + esc(h.name) : ''}<button type="button" class="del-hol-btn" data-hdate="${esc(h.date)}" style="border:0;background:transparent;color:var(--amber);padding:0 2px;font-size:11px;cursor:pointer">✕</button></span>`)
+        .join('');
+    };
+
     const openBaselineModal = () => {
       $('#baseDateInput').value = baseline.baselineDate || '';
       ['plumbing', 'duct', 'chw'].forEach(k => {
@@ -5891,15 +5984,36 @@ export default {
         $(`#b_${k}_cum`).value = baseline[k].baselineCum;
         $(`#b_${k}_planned`).value = baseline[k].defaultPlanned;
       });
+      const wc = getWorkCalendar();
+      $$('.rest-wd-cb').forEach(cb => { cb.checked = wc.restWeekdays.includes(Number(cb.value)); });
+      tempHolidays = wc.holidays.map(h => typeof h === 'string' ? { date: h, name: '节假日' } : { ...h });
+      renderHolidayTags();
       $('#baselineModal').classList.add('open');
     };
     $('#openBaselineBtn').onclick = openBaselineModal;
     $('#inlineBaselineBtn').onclick = openBaselineModal;
     $('#cancelBaselineBtn').onclick = () => $('#baselineModal').classList.remove('open');
+    $('#addHolidayBtn').onclick = () => {
+      const dVal = $('#addHolidayDateInput').value;
+      if (!dVal) return showToast('请先选择节假日日期');
+      const nVal = $('#addHolidayNameInput').value.trim() || '节假日';
+      tempHolidays = tempHolidays.filter(h => h.date !== dVal);
+      tempHolidays.push({ date: dVal, name: nVal });
+      $('#addHolidayDateInput').value = '';
+      $('#addHolidayNameInput').value = '';
+      renderHolidayTags();
+    };
+    $('#clearHolidaysBtn').onclick = () => { tempHolidays = []; renderHolidayTags(); };
+    $('#holidayTagList').addEventListener('click', e => {
+      const btn = e.target.closest('.del-hol-btn');
+      if (!btn) return;
+      tempHolidays = tempHolidays.filter(h => h.date !== btn.dataset.hdate);
+      renderHolidayTags();
+    });
     $('#resetBaselineBtn').onclick = () => {
       baseline = JSON.parse(JSON.stringify(DEFAULT_BASELINE));
       openBaselineModal();
-      showToast('已填回默认示例基数，点击保存生效');
+      showToast('已填回默认示例基数与周五休息日，点击保存生效');
     };
     $('#saveBaselineBtn').onclick = () => {
       baseline.baselineDate = $('#baseDateInput').value;
@@ -5908,10 +6022,12 @@ export default {
         baseline[k].baselineCum = Number($(`#b_${k}_cum`).value) || 0;
         baseline[k].defaultPlanned = Number($(`#b_${k}_planned`).value) || 0;
       });
+      const restWeekdays = $$('.rest-wd-cb').filter(cb => cb.checked).map(cb => Number(cb.value));
+      baseline.workCalendar = { restWeekdays, holidays: tempHolidays.slice() };
       try { localStorage.setItem('mepV30_baseline', JSON.stringify(baseline)); } catch {}
       $('#baselineModal').classList.remove('open');
-      renderAll();
-      showToast('期初基数已保存，所有周期累计已实时重算');
+      loadDateIntoWorkspace(currentDate);
+      showToast('期初基数与工作日历已保存，所有周期计划与累计已重算');
     };
 
     // History search & actions
@@ -6137,7 +6253,7 @@ export default {
 
       try {
         const savedBase = JSON.parse(localStorage.getItem('mepV30_baseline') || 'null');
-        if (savedBase) baseline = { ...DEFAULT_BASELINE, ...savedBase };
+        if (savedBase) baseline = { ...DEFAULT_BASELINE, ...savedBase, workCalendar: { ...DEFAULT_BASELINE.workCalendar, ...(savedBase.workCalendar || {}) } };
       } catch {}
       try {
         const savedFeishu = JSON.parse(localStorage.getItem('mepV40_feishuCfg') || 'null');
