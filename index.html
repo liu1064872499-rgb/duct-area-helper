@@ -2967,7 +2967,11 @@ const CORS = {
 function jsonRes(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
-    headers: { 'Content-Type': 'application/json;charset=utf-8', ...CORS }
+    headers: {
+      'Content-Type': 'application/json;charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      ...CORS
+    }
   });
 }
 
@@ -2998,13 +3002,14 @@ export default {
       if (action === 'pull') {
         if (!env.MEP_STORE) return jsonRes({ ok: false, needKv: true, error: '尚未在 Worker Settings -> Bindings 绑定 KV (MEP_STORE)' }, 400);
         const baseline = await env.MEP_STORE.get('baseline', 'json');
-        const idx = (await env.MEP_STORE.get('days_index', 'json')) || [];
+        const listRes = await env.MEP_STORE.list({ prefix: 'day:' });
         const days = [];
-        for (const dt of idx) {
-          const rec = await env.MEP_STORE.get('day:' + dt, 'json');
-          if (rec) days.push(rec);
+        for (const k of (listRes.keys || [])) {
+          const rec = await env.MEP_STORE.get(k.name, 'json');
+          if (rec && rec.date) days.push(rec);
         }
-        return jsonRes({ ok: true, baseline, days, syncedAt: new Date().toISOString() });
+        days.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        return jsonRes({ ok: true, baseline, days, count: days.length, syncedAt: new Date().toISOString() });
       }
 
       if (request.method === 'POST' && action === 'save_day') {
@@ -3041,9 +3046,6 @@ export default {
         }
 
         await env.MEP_STORE.put('day:' + date, JSON.stringify(nextRec));
-        const idx = new Set((await env.MEP_STORE.get('days_index', 'json')) || []);
-        idx.add(date);
-        await env.MEP_STORE.put('days_index', JSON.stringify([...idx].sort()));
         return jsonRes({ ok: true, record: nextRec });
       }
 
@@ -3052,8 +3054,6 @@ export default {
         const { date } = await request.json();
         if (!date) return jsonRes({ ok: false, error: '缺少 date' }, 400);
         await env.MEP_STORE.delete('day:' + date);
-        const idx = ((await env.MEP_STORE.get('days_index', 'json')) || []).filter(d => d !== date);
-        await env.MEP_STORE.put('days_index', JSON.stringify(idx));
         return jsonRes({ ok: true });
       }
 
@@ -4448,7 +4448,10 @@ export default {
       updateCloudSyncBadge('idle', '云端同步中…');
       try {
         const sep = wUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${wUrl}${sep}action=pull`, { headers: feishuCfg.workerToken ? { 'X-Relay-Token': feishuCfg.workerToken.trim() } : {} });
+        const res = await fetch(`${wUrl}${sep}action=pull&_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: feishuCfg.workerToken ? { 'X-Relay-Token': feishuCfg.workerToken.trim() } : {}
+        });
         const data = await res.json();
         if (data.needKv) {
           updateCloudSyncBadge('needKv', '云端: 待绑KV');
@@ -4457,30 +4460,34 @@ export default {
         }
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
-        // Merge cloud baseline
         if (data.baseline) {
           baseline = { ...DEFAULT_BASELINE, ...data.baseline, workCalendar: { ...DEFAULT_BASELINE.workCalendar, ...(data.baseline.workCalendar || {}) } };
           try { localStorage.setItem('mepV30_baseline', JSON.stringify(baseline)); } catch {}
         }
 
-        // Merge cloud days into local IndexedDB (cloud wins on saved disciplines)
         const cloudDays = Array.isArray(data.days) ? data.days : [];
+        const cloudDateSet = new Set(cloudDays.map(d => d.date));
         const localDays = await LedgerDB.getAll();
-        const localMap = new Map(localDays.map(d => [d.date, d]));
+
+        // 1. Download all cloud days into local IndexedDB
         for (const cDay of cloudDays) {
           if (!cDay.date) continue;
           await LedgerDB.put(cDay);
-          localMap.set(cDay.date, cDay);
         }
 
-        // If cloud is empty but this browser already has local archived days, push them up once!
-        if (cloudDays.length === 0 && localDays.length > 0) {
-          for (const lDay of localDays) {
-            await fetch(`${wUrl}${sep}action=save_day`, {
+        // 2. Upload any local days that are missing from cloud!
+        let uploadedCount = 0;
+        for (const lDay of localDays) {
+          if (lDay.date && !cloudDateSet.has(lDay.date)) {
+            const up = await fetch(`${wUrl}${sep}action=save_day`, {
               method: 'POST', headers: cloudHeaders(),
               body: JSON.stringify({ date: lDay.date, fullRecord: lDay })
             });
+            const upData = await up.json();
+            if (upData.ok) uploadedCount++;
           }
+        }
+        if (!data.baseline && localDays.length > 0) {
           await fetch(`${wUrl}${sep}action=save_baseline`, {
             method: 'POST', headers: cloudHeaders(),
             body: JSON.stringify({ baseline })
@@ -4488,8 +4495,9 @@ export default {
         }
 
         await refreshLedgerFromDB();
-        updateCloudSyncBadge('synced', `云端已同步 (${ledgerDays.length}天)`);
-        if (showMsg) showToast(`已从云端同步团队最新 ${ledgerDays.length} 天归档数据`);
+        const trueCloudCount = cloudDays.length + uploadedCount;
+        updateCloudSyncBadge('synced', `云端已同步 (${trueCloudCount}天)`);
+        if (showMsg) showToast(`同步完成：云端共 ${trueCloudCount} 天${uploadedCount ? `（刚补传 ${uploadedCount} 天）` : ''}`);
         return true;
       } catch (err) {
         updateCloudSyncBadge('offline', '云端: 本地模式');
