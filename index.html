@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MEP 工程进度 AI 智报平台 v4.0</title>
+  <title>MEP 工程进度 AI 智报平台</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -1292,7 +1292,6 @@
       <div class="brand">
         <div class="brand-logo">MEP</div>
         <h1>MEP 工程进度 AI 智报平台</h1>
-        <span class="version-pill">v4.0</span>
       </div>
 
       <div class="global-date-bar">
@@ -1864,7 +1863,7 @@
   </main>
 
   <footer>
-    <span>MEP 工程进度 AI 智报平台 v4.0 · 日/周/月/季/年全周期报表 · AI 进度诊断 · 飞书直推</span>
+    <span>MEP 工程进度 AI 智报平台 · 日/周/月/季/年全周期报表 · AI 进度诊断 · 飞书直推</span>
     <span>支持 JSON 全库备份、Excel / PNG 导出与飞书多维表格 Webhook 联动</span>
   </footer>
 
@@ -2798,34 +2797,44 @@ Total Insulation - 25 Mtr`;
         if (/^(?:pipe\s+)?(?:install(?:ation)?|work\s+done|progress|insulation)\s*[:\-]?$/i.test(line)) {
           inInspectionBlock = false; inNoteBlock = false; prevLineWasInspection = false; return;
         }
+        // Inline "Note:- ..." or standalone "Note:" heading
+        if (/^notes?\s*[:\-]+\s*(.+)$/i.test(line)) {
+          notes.push(`[Note] ${line.replace(/^notes?\s*[:\-]+\s*/i, '').trim()}`);
+          inNoteBlock = false; prevLineWasInspection = false;
+          return;
+        }
         if (/^notes?\s*[:\-]?$/i.test(line)) { inNoteBlock = true; inInspectionBlock = false; prevLineWasInspection = false; return; }
-        if (inNoteBlock) { notes.push(line.replace(/^[-•*]\s*/, '')); return; }
+        if (inNoteBlock) { notes.push(line.replace(/^[-•*·]\s*/, '')); return; }
 
-        const isInspectionLine = /\b(?:internal\s+inspection|inspection|pressure\s*test(?:ing)?|hydro\s*test(?:ing)?|gravity\s*test|smoke\s*test|leak\s*test|flushing|wir\b)\b/i.test(line);
-        const isWrappedQtyOnly = prevLineWasInspection && /^\d+(?:\.\d+)?\s*(?:mtrs?|meters?|m|pcs?|nos?|sets?)\b\.?$/i.test(line);
-        if (inInspectionBlock || isInspectionLine || isWrappedQtyOnly) {
+        // Strict Non-Installation Filter: Inspection, Testing, RFI/WIR/MIR, Alignment (incl. Alaiment typo), Rectification/Repair, Preparation
+        const isNonInstallLine = /\b(?:internal\s+inspection|inspections?|testing|test(?:ing)?\s+prep(?:aration)?|gravity\s*test(?:ing)?|pressure\s*test(?:ing)?|hydro\s*test(?:ing)?|smoke\s*test(?:ing)?|leak\s*test(?:ing)?|flushing|commissioning|wir|rfi|mir|alignment|aligment|alaiment|alinment|align(?:ing|ed)?|rectif(?:ication|ied|y)|rework|repair(?:ing|ed)?|damage\s*pipe|snag(?:ging)?|punch\s*list|arrangement\s+in\s+rack)\b/i.test(line);
+        const isWrappedQtyOnly = prevLineWasInspection && /^\d+(?:\.\d+)?\s*(?:mtrs?|meters?|m|pcs?|nos?|sets?|joints?)\b\.?$/i.test(line);
+        if (inInspectionBlock || isNonInstallLine || isWrappedQtyOnly) {
           if (isWrappedQtyOnly && notes.length) notes[notes.length - 1] += ' ' + line;
-          else notes.push(`[Inspection] ${line.replace(/^[-•*]\s*/, '')}`);
-          prevLineWasInspection = isInspectionLine || inInspectionBlock;
+          else notes.push(`[非安装/报验/测试] ${line.replace(/^[-•*·]\s*/, '')}`);
+          prevLineWasInspection = isNonInstallLine || inInspectionBlock;
           return;
         }
         prevLineWasInspection = false;
-        if (/\b(?:house\s*keeping|scaffolding|unloading|shifting|dismantl|material\s+arrangement)\b/i.test(line) && !/\b(?:mtrs?|meters?|pcs?|nos?|sets?)\b/i.test(line)) {
-          notes.push(line.replace(/^[-•*]\s*/, ''));
+        if (/\b(?:house\s*keeping|scaffolding|unloading|shifting|dismantl|material\s+arrangement|pipe\s+arrangement)\b/i.test(line) && !/\b(?:mtrs?|meters?|pcs?|nos?|sets?|joints?)\b/i.test(line)) {
+          notes.push(line.replace(/^[-•*·]\s*/, ''));
           return;
         }
 
-        const clean = line.replace(/^\d+\s*[.)\]]\s*/, '').replace(/^[-•*]\s*/, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
-        const zMatch = clean.match(/\b(?:zone|Z)\s*[-:.]?\s*(\d+)\b/i);
+        const isNumberedItem = /^\d+\s*[.)\]]/.test(line);
+        const clean = line.replace(/^\d+\s*[.)\]]\s*/, '').replace(/^[-•*·]\s*/, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+        const zMatch = clean.match(/\b(?:zone|Z)\s*[-:.]?\s*(\d+(?:\s*&\s*\d+)?)\b/i);
         const lMatch = extractLevel(clean);
         const cwMatch = clean.match(/\bCW\s*[-:#]?\s*(\d+)\b/i);
-        const sysMatch = clean.match(/\b(WS|DR|CW|CHW|HW|FF|SW|RW|HWS|CWS|CWR|CHWS|CHWR)\b/);
+        const sysMatch = clean.match(/\b(WS|DR|CW|CHW|HW|FF|SW|RW|HWSF|HWSR|HWS|CWS|CWR|CHWS|CHWR)\b/i);
 
+        if (isNumberedItem || zMatch) {
+          pendingWork = '';
+        }
         if (zMatch) {
-          curZone = 'Z' + zMatch[1];
+          curZone = 'Z' + zMatch[1].replace(/\s+/g, '');
           curLevel = lMatch || 'General';
           curCW = cwMatch ? `CW-${cwMatch[1]}` : '';
-          pendingWork = '';
         } else {
           if (lMatch) curLevel = lMatch;
           if (cwMatch) curCW = `CW-${cwMatch[1]}`;
@@ -2833,7 +2842,7 @@ Total Insulation - 25 Mtr`;
         if (sysMatch) curSystem = sysMatch[1].toUpperCase();
         else if (/chilled\s*water/i.test(clean)) curSystem = 'CHW';
 
-        const qtyMatches = [...clean.matchAll(/[-:=]?\s*(\d+(?:\.\d+)?)\s*(mtrs?|meters?|m\b|pcs?|pieces?|nos?|sets?)\b\.?/ig)];
+        const qtyMatches = [...clean.matchAll(/[-:=]?\s*(\d+(?:\.\d+)?)\s*(mtrs?|meters?|m\b|pcs?|pieces?|nos?|sets?|joints?)\b\.?/ig)];
         if (!qtyMatches.length) {
           if (/\bthread(?:ing|ed)?\b/i.test(clean)) pendingWork = 'threading';
           else if (/\bgroov(?:ing|ed)?|coupl(?:ing|er)\b/i.test(clean)) pendingWork = 'coupling';
@@ -2853,13 +2862,13 @@ Total Insulation - 25 Mtr`;
           const val = Number(qtyMatch[1]);
           const rawUnit = qtyMatch[2].toLowerCase();
           const isMeter = rawUnit === 'm' || rawUnit.startsWith('mtr') || rawUnit.startsWith('meter');
-          const normUnit = isMeter ? 'm' : (rawUnit.startsWith('pc') || rawUnit.startsWith('piece') ? 'pcs' : rawUnit.startsWith('no') ? 'nos' : 'set');
+          const normUnit = isMeter ? 'm' : (rawUnit.startsWith('pc') || rawUnit.startsWith('piece') ? 'pcs' : rawUnit.startsWith('no') ? 'nos' : rawUnit.startsWith('joint') ? 'joint' : 'set');
           const sizeInfo = extractPipeSizes(segText);
           const checkText = segText + (qtyMatches.length > 1 && mIdx > 0 && !/\b(?:insul|drill|groov|coupl|thread|joint|support)\b/i.test(segText) ? ' ' + clean.slice(0, qtyMatches[0].index) : '');
 
           let workType = 'other';
           if (isMeter) {
-            workType = /\binsulat(?:ion|ed|ing)\b/i.test(checkText) ? 'insulation' : 'pipe-install';
+            workType = (/\binsulat(?:ion|ed|ing)\b/i.test(checkText) || pendingWork === 'insulation') ? 'insulation' : 'pipe-install';
           } else {
             if (/\bdrill(?:ing|ed)?\b/i.test(checkText)) workType = 'drilling';
             else if (/\bgroov(?:ing|ed)?|coupl(?:ing|er)\b/i.test(checkText)) workType = 'coupling';
