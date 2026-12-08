@@ -3205,7 +3205,7 @@ export default {
 };`;
 
     const DEFAULT_FEISHU_CFG = {
-      workerUrl: 'https://patient-violet-9931.liu1064872499.workers.dev',
+      workerUrl: 'https://proud-snowflake-58b0.liu1064872499.workers.dev',
       workerToken: '',
       routes: [
         { id: 'r_group_daily', name: '项目 MEP 进度总群 (原版高清图)', targetType: 'worker_chat', targetNote: '飞书群', webhookUrl: '' },
@@ -6652,7 +6652,7 @@ export default {
         const savedFeishu = JSON.parse(localStorage.getItem('mepV40_feishuCfg') || 'null');
         if (savedFeishu) {
           feishuCfg = {
-            workerUrl: savedFeishu.workerUrl || DEFAULT_FEISHU_CFG.workerUrl,
+            workerUrl: (!savedFeishu.workerUrl || savedFeishu.workerUrl.includes('patient-violet-9931')) ? DEFAULT_FEISHU_CFG.workerUrl : savedFeishu.workerUrl,
             workerToken: savedFeishu.workerToken || '',
             routes: Array.isArray(savedFeishu.routes) && savedFeishu.routes.length ? savedFeishu.routes : DEFAULT_FEISHU_CFG.routes,
             ai: { ...DEFAULT_FEISHU_CFG.ai, ...(savedFeishu.ai || {}) }
