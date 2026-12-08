@@ -4459,6 +4459,12 @@ export default {
           return false;
         }
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        // Guard against old Worker code that didn't have the ?action=pull endpoint yet!
+        if (!Array.isArray(data.days)) {
+          updateCloudSyncBadge('needKv', '云端: 需更新Worker');
+          if (showMsg) showToast('检测到你的 Cloudflare Worker 还是旧版代码！请去「飞书 & 云端设置 → 配置指引」复制最新 Worker 代码重新 Deploy');
+          return false;
+        }
 
         if (data.baseline) {
           baseline = { ...DEFAULT_BASELINE, ...data.baseline, workCalendar: { ...DEFAULT_BASELINE.workCalendar, ...(data.baseline.workCalendar || {}) } };
@@ -4476,7 +4482,7 @@ export default {
         }
 
         // 2. Upload any local days that are missing from cloud!
-        let uploadedCount = 0;
+        let uploadedCount = 0, lastUpErr = '';
         for (const lDay of localDays) {
           if (lDay.date && !cloudDateSet.has(lDay.date)) {
             const up = await fetch(`${wUrl}${sep}action=save_day`, {
@@ -4485,7 +4491,13 @@ export default {
             });
             const upData = await up.json();
             if (upData.ok) uploadedCount++;
+            else lastUpErr = upData.error || `HTTP ${up.status}`;
           }
+        }
+        if (lastUpErr && uploadedCount === 0) {
+          updateCloudSyncBadge('needKv', '云端上传失败');
+          if (showMsg) showToast(`本地记录上传云端失败：${lastUpErr}`);
+          return false;
         }
         if (!data.baseline && localDays.length > 0) {
           await fetch(`${wUrl}${sep}action=save_baseline`, {
@@ -5823,9 +5835,10 @@ export default {
         };
       };
 
-      await LedgerDB.put(mkDay(d1, '演示 · 三专业齐全', DUCT_MULTI_SAMPLE, 'Zone 8 Level 2\n8" CHW pipe installation - 28 Mtr\nTotal Manpower = 6', PLUMB_REAL_SAMPLE));
-      await LedgerDB.put(mkDay(d2, '演示 · 风管+冷冻水', DUCT_RISER_SAMPLE, CHW_REAL_SAMPLE, ''));
-      await LedgerDB.put(mkDay(d3, '演示 · 三专业实测汇总', DUCT_ROUND_SAMPLE, CHW_REAL_SAMPLE, PLUMB_REAL_SAMPLE));
+      const demo1 = mkDay(d1, '演示 · 三专业齐全', DUCT_MULTI_SAMPLE, 'Zone 8 Level 2\n8" CHW pipe installation - 28 Mtr\nTotal Manpower = 6', PLUMB_REAL_SAMPLE);
+      const demo2 = mkDay(d2, '演示 · 风管+冷冻水', DUCT_RISER_SAMPLE, CHW_REAL_SAMPLE, '');
+      const demo3 = mkDay(d3, '演示 · 三专业实测汇总', DUCT_ROUND_SAMPLE, CHW_REAL_SAMPLE, PLUMB_REAL_SAMPLE);
+      for (const dm of [demo1, demo2, demo3]) { await LedgerDB.put(dm); await syncFullDayToCloud(dm); }
       await refreshLedgerFromDB();
       loadDateIntoWorkspace(d3);
       showToast('已载入 3 天三专业演示账本，可切换日/周/月/季/年报查看 AI 分析');
@@ -6313,7 +6326,7 @@ export default {
       } else if (btn.classList.contains('h-note-btn')) {
         openConfirmModal(`修改 ${date} 归档备注`, '备注支持全文关键词检索。', [
           { label: '取消', cls: 'secondary' },
-          { label: '保存备注', cls: 'primary', style: 'padding:8px 14px', onClick: async val => { rec.note = val.trim(); await LedgerDB.put(rec); await refreshLedgerFromDB(); showToast('已更新备注'); } }
+          { label: '保存备注', cls: 'primary', style: 'padding:8px 14px', onClick: async val => { rec.note = val.trim(); await LedgerDB.put(rec); await syncFullDayToCloud(rec); await refreshLedgerFromDB(); showToast('已更新备注并自动同步云端'); } }
         ], { label: '归档备注', value: rec.note || '' });
       } else if (btn.classList.contains('h-del-btn')) {
         openConfirmModal('删除当日主档', `确认删除 ${date} 的全部三专业归档记录吗？删除后后续日期的累计值将自动重算。`, [
@@ -6480,8 +6493,10 @@ export default {
             }
           }
           await refreshLedgerFromDB();
+          await syncBaselineToCloud();
+          for (const d of ledgerDays) { await syncFullDayToCloud(d); }
           loadDateIntoWorkspace(currentDate);
-          showToast(`成功导入恢复 ${count} 天记录`);
+          showToast(`成功导入恢复 ${count} 天记录并已自动同步云端`);
         } catch { showToast('JSON 备份文件格式无效'); }
       };
       reader.readAsText(file);
@@ -6532,6 +6547,20 @@ export default {
       if (await pullFromCloud(false)) {
         loadDateIntoWorkspace(currentDate);
       }
+      // Automatic silent background sync (every 30s & when returning to tab) when no unsaved edits
+      const autoBgSync = async () => {
+        if (document.hidden) return;
+        if (dirtyFlags.duct || dirtyFlags.chw || dirtyFlags.plumbing) return;
+        const prevCount = ledgerDays.length;
+        const ok = await pullFromCloud(false);
+        if (ok && ledgerDays.length !== prevCount) {
+          loadDateIntoWorkspace(currentDate);
+        } else if (ok) {
+          renderAll();
+        }
+      };
+      setInterval(autoBgSync, 30000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) autoBgSync(); });
     })();
   </script>
 </body>
