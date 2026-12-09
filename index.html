@@ -2113,6 +2113,14 @@
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
         <div style="font-size:13px;font-weight:650;color:var(--ink);margin-bottom:6px">工作日历与节假日设置（休息日不计计划，加班只算实际产出）</div>
         <p style="margin-bottom:8px">默认<b>每周五休息</b>（沙特/中东项目标准）。休息日与节假日的当日计划量自动为 <b>0</b>，不计入周/月/季/年计划基数；若当天现场安排了加班并录入数据，实际完成量与工日照常计入总产出并自动标记「休·加班」。</p>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600;color:var(--ink-2)">周报起止周期：</span>
+          <select id="weekStartDaySelect" style="padding:4px 8px;border:1px solid var(--border-strong);border-radius:6px;font:12.5px inherit;background:#fff;color:var(--ink)">
+            <option value="6">周六起（周六 ~ 周四工作，周五休 · 沙特/中东）</option>
+            <option value="0">周日起（周日 ~ 周六）</option>
+            <option value="1">周一起（周一 ~ 周日 · 国际/国内标准）</option>
+          </select>
+        </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px" id="restWeekdayBoxes">
           <span style="font-size:12px;font-weight:600;color:var(--ink-2)">每周固定休息日：</span>
           <label class="toggle-label"><input type="checkbox" value="5" class="rest-wd-cb" checked><span>周五 (Fri)</span></label>
@@ -2958,6 +2966,7 @@ Total Insulation - 25 Mtr`;
       duct:     { totalQty: 195445, baselineCum: 12509.97, defaultPlanned: 50.4,  unit: 'm²' },
       chw:      { totalQty: 83824,  baselineCum: 3703.04,  defaultPlanned: 22,    unit: 'm' },
       workCalendar: {
+        weekStartDay: 6,   // Default Saturday start (Middle East / Saudi Sat-Thu work week, Fri rest)
         restWeekdays: [5], // Default Friday off (Middle East / Saudi Arabia)
         holidays: []       // [{ date: 'YYYY-MM-DD', name: '...' }]
       }
@@ -3422,15 +3431,18 @@ export default {
         };
       }
       if (periodType === 'weekly') {
-        const dow = d.getDay() || 7; // 1=Mon .. 7=Sun
-        const mon = new Date(d); mon.setDate(d.getDate() - (dow - 1));
-        const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-        const wk = getIsoWeekNumber(d);
-        const s = iso(mon), e = iso(sun);
+        const startDow = getWorkCalendar().weekStartDay;
+        const diff = (d.getDay() - startDow + 7) % 7;
+        const wStart = new Date(d); wStart.setDate(d.getDate() - diff);
+        const wEnd = new Date(wStart); wEnd.setDate(wStart.getDate() + 6);
+        const mid = new Date(wStart); mid.setDate(wStart.getDate() + 3);
+        const wk = getIsoWeekNumber(mid);
+        const wkY = mid.getFullYear();
+        const s = iso(wStart), e = iso(wEnd);
         return {
           periodType, startDate: s, endDate: e,
-          title: `Weekly Progress Report MEP ${y} W${String(wk).padStart(2, '0')} (${formatShortDate(s)}–${formatShortDate(e)})`,
-          shortTag: `${y}_W${String(wk).padStart(2, '0')}`,
+          title: `Weekly Progress Report MEP ${wkY} W${String(wk).padStart(2, '0')} (${formatShortDate(s)}–${formatShortDate(e)})`,
+          shortTag: `${wkY}_W${String(wk).padStart(2, '0')}`,
           rangeLabel: `${s} ~ ${e} (第 ${wk} 周)`
         };
       }
@@ -3603,7 +3615,9 @@ export default {
 
     function getWorkCalendar() {
       const wc = baseline.workCalendar || {};
+      const ws = Number(wc.weekStartDay);
       return {
+        weekStartDay: Number.isInteger(ws) && ws >= 0 && ws <= 6 ? ws : 6,
         restWeekdays: Array.isArray(wc.restWeekdays) ? wc.restWeekdays : [5],
         holidays: Array.isArray(wc.holidays) ? wc.holidays : []
       };
@@ -3688,16 +3702,19 @@ export default {
           });
         }
       } else if (granularity === 'week') {
+        const startDow = getWorkCalendar().weekStartDay;
         const cur = new Date(sDt);
-        const dow = cur.getDay() || 7;
-        cur.setDate(cur.getDate() - (dow - 1));
+        const diff = (cur.getDay() - startDow + 7) % 7;
+        cur.setDate(cur.getDate() - diff);
         while (cur <= eDt) {
           const wStart = new Date(cur);
           const wEnd = new Date(cur); wEnd.setDate(wEnd.getDate() + 6);
           const cs = wStart < sDt ? startDate : iso(wStart);
           const ce = wEnd > eDt ? endDate : iso(wEnd);
-          const wk = getIsoWeekNumber(wStart);
-          buckets.push({ key: `${wStart.getFullYear()}-W${wk}`, label: `W${String(wk).padStart(2, '0')} (${formatShortDate(cs)}–${formatShortDate(ce)})`, start: cs, end: ce, isSingleDay: false });
+          const mid = new Date(wStart); mid.setDate(wStart.getDate() + 3);
+          const wk = getIsoWeekNumber(mid);
+          const wkY = mid.getFullYear();
+          buckets.push({ key: `${wkY}-W${wk}`, label: `W${String(wk).padStart(2, '0')} (${formatShortDate(cs)}–${formatShortDate(ce)})`, start: cs, end: ce, isSingleDay: false });
           cur.setDate(cur.getDate() + 7);
         }
       } else if (granularity === 'month') {
@@ -5251,7 +5268,10 @@ export default {
 
         if (activePeriod === 'monthly') mPick.value = `${ay}-${String(am).padStart(2, '0')}`;
         if (activePeriod === 'quarterly') qPick.value = String(aq);
-        if (activePeriod === 'weekly') wLbl.textContent = `${ay} 第 ${getIsoWeekNumber(ad)} 周`;
+        if (activePeriod === 'weekly') {
+          const mWk = String(rep.shortTag || '').match(/^(\d{4})_W(\d{2})$/);
+          wLbl.textContent = mWk ? `${mWk[1]} 第 ${Number(mWk[2])} 周` : `${ay} 第 ${getIsoWeekNumber(ad)} 周`;
+        }
       }
       const splitSel = $('#splitGranularity');
       if (activePeriod === 'daily') {
@@ -6375,6 +6395,7 @@ export default {
         $(`#b_${k}_planned`).value = baseline[k].defaultPlanned;
       });
       const wc = getWorkCalendar();
+      if ($('#weekStartDaySelect')) $('#weekStartDaySelect').value = String(wc.weekStartDay);
       $$('.rest-wd-cb').forEach(cb => { cb.checked = wc.restWeekdays.includes(Number(cb.value)); });
       tempHolidays = wc.holidays.map(h => typeof h === 'string' ? { date: h, name: '节假日' } : { ...h });
       renderHolidayTags();
@@ -6413,7 +6434,8 @@ export default {
         baseline[k].defaultPlanned = Number($(`#b_${k}_planned`).value) || 0;
       });
       const restWeekdays = $$('.rest-wd-cb').filter(cb => cb.checked).map(cb => Number(cb.value));
-      baseline.workCalendar = { restWeekdays, holidays: tempHolidays.slice() };
+      const weekStartDay = $('#weekStartDaySelect') ? Number($('#weekStartDaySelect').value) : 6;
+      baseline.workCalendar = { weekStartDay, restWeekdays, holidays: tempHolidays.slice() };
       try { localStorage.setItem('mepV30_baseline', JSON.stringify(baseline)); } catch {}
       syncBaselineToCloud();
       $('#baselineModal').classList.remove('open');
